@@ -62,43 +62,32 @@ ARM_DSP_ATTRIBUTE void arm_sub_q15(
     q15_t * pDst,
     uint32_t blockSize)
 {
-    uint32_t  blkCnt;           /* loop counters */
+    int32_t blkCnt;           /* loop counters */
     q15x8_t vecA;
     q15x8_t vecB;
 
     /* Compute 8 outputs at a time */
-    blkCnt = blockSize >> 3;
-    while (blkCnt > 0U)
-    {
+    blkCnt = (int32_t)blockSize;
+    do {
+        mve_pred16_t p0 = vctp16q(blkCnt);
         /*
          * C = A - B
          * Subtract and then store the results in the destination buffer.
          */
         vecA = vld1q(pSrcA);
         vecB = vld1q(pSrcB);
-        vst1q(pDst, vqsubq(vecA, vecB));
+        vstrhq_p(pDst, vqsubq(vecA, vecB), p0);
         /*
          * Decrement the blockSize loop counter
          */
-        blkCnt--;
+        blkCnt -= 8;
         /*
          * advance vector source and destination pointers
          */
         pSrcA  += 8;
         pSrcB  += 8;
         pDst   += 8;
-    }
-    /*
-     * tail
-     */
-    blkCnt = blockSize & 7;
-    if (blkCnt > 0U)
-    {
-        mve_pred16_t p0 = vctp16q(blkCnt);
-        vecA = vld1q(pSrcA);
-        vecB = vld1q(pSrcB);
-        vstrhq_p(pDst, vqsubq(vecA, vecB), p0);
-    }
+    } while (blkCnt > 0);
 }
 
 

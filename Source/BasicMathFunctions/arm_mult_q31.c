@@ -61,42 +61,31 @@ ARM_DSP_ATTRIBUTE void arm_mult_q31(
     q31_t * pDst,
     uint32_t blockSize)
 {
-    uint32_t  blkCnt;           /* loop counters */
+    int32_t blkCnt;           /* loop counters */
     q31x4_t vecA, vecB;
 
     /* Compute 4 outputs at a time */
-    blkCnt = blockSize >> 2;
-    while (blkCnt > 0U)
-    {
+    blkCnt = (int32_t)blockSize;
+    do {
+        mve_pred16_t p0 = vctp32q(blkCnt);
         /*
          * C = A * B
          * Multiply the inputs and then store the results in the destination buffer.
          */
         vecA = vld1q(pSrcA);
         vecB = vld1q(pSrcB);
-        vst1q(pDst, vqdmulhq(vecA, vecB));
+        vstrwq_p(pDst, vqdmulhq(vecA, vecB), p0);
         /*
          * Decrement the blockSize loop counter
          */
-        blkCnt--;
+        blkCnt -= 4;
         /*
          * advance vector source and destination pointers
          */
         pSrcA  += 4;
         pSrcB  += 4;
         pDst   += 4;
-    }
-    /*
-     * tail
-     */
-    blkCnt = blockSize & 3;
-    if (blkCnt > 0U)
-    {
-        mve_pred16_t p0 = vctp32q(blkCnt);
-        vecA = vld1q(pSrcA);
-        vecB = vld1q(pSrcB);
-        vstrwq_p(pDst, vqdmulhq(vecA, vecB), p0);
-    }
+    } while (blkCnt > 0);
 }
 
 #else

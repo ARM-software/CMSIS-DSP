@@ -62,43 +62,29 @@ ARM_DSP_ATTRIBUTE void arm_dot_prod_f16(
 {
     f16x8_t vecA, vecB;
     f16x8_t vecSum;
-    uint32_t blkCnt; 
+    int32_t blkCnt; 
     float16_t sum = 0.0f;  
     vecSum = vdupq_n_f16(0.0f);
 
-    /* Compute 4 outputs at a time */
-    blkCnt = blockSize >> 3U;
-    while (blkCnt > 0U)
-    {
-        /*
-         * C = A[0]* B[0] + A[1]* B[1] + A[2]* B[2] + .....+ A[blockSize-1]* B[blockSize-1]
-         * Calculate dot product and then store the result in a temporary buffer.
-         * and advance vector source and destination pointers
-         */
-        vecA = vld1q(pSrcA);
-        pSrcA += 8;
-        
-        vecB = vld1q(pSrcB);
-        pSrcB += 8;
-
-        vecSum = vfmaq_f16(vecSum, vecA, vecB);
-        /*
-         * Decrement the blockSize loop counter
-         */
-        blkCnt --;
-    }
-
-
-    blkCnt = blockSize & 7;
-    if (blkCnt > 0U)
-    {
-        /* C = A[0]* B[0] + A[1]* B[1] + A[2]* B[2] + .....+ A[blockSize-1]* B[blockSize-1] */
-
+    /* Compute 8 outputs at a time */
+    blkCnt = (int32_t)blockSize;
+    do {
         mve_pred16_t p0 = vctp16q(blkCnt);
-        vecA = vld1q(pSrcA);
-        vecB = vld1q(pSrcB);
+        /*
+        * C = A[0]* B[0] + A[1]* B[1] + A[2]* B[2] + .....+ A[blockSize-1]* B[blockSize-1]
+        * Calculate dot product and then store the result in a temporary buffer.
+        * and advance vector source and destination pointers
+        */
+        vecA = vldrhq_z_f16(pSrcA, p0);
+        vecB = vldrhq_z_f16(pSrcB, p0);
         vecSum = vfmaq_m_f16(vecSum, vecA, vecB, p0);
-    }
+        pSrcA += 8;
+        pSrcB += 8;
+        /*
+        * Decrement the blockSize loop counter
+        */
+        blkCnt -= 8;
+    } while (blkCnt > 0);
 
     sum = vecAddAcrossF16Mve(vecSum);
 

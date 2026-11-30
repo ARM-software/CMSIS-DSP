@@ -66,43 +66,32 @@ ARM_DSP_ATTRIBUTE void arm_dot_prod_q31(
     uint32_t blockSize,
     q63_t * result)
 {
-    uint32_t  blkCnt;           /* loop counters */
+    int32_t blkCnt;           /* loop counters */
     q31x4_t vecA;
     q31x4_t vecB;
-    q63_t     sum = 0LL;
+    q63_t   sum = 0LL;
 
     /* Compute 4 outputs at a time */
-    blkCnt = blockSize >> 2;
-    while (blkCnt > 0U)
-    {
+    blkCnt = (int32_t)blockSize;
+    do {
+        mve_pred16_t p0 = vctp32q(blkCnt);
         /*
          * C = A[0]* B[0] + A[1]* B[1] + A[2]* B[2] + .....+ A[blockSize-1]* B[blockSize-1]
          * Calculate dot product and then store the result in a temporary buffer.
          */
         vecA = vld1q(pSrcA);
         vecB = vld1q(pSrcB);
-        sum = vrmlaldavhaq(sum, vecA, vecB);
+        sum = vrmlaldavhaq_p(sum, vecA, vecB, p0);
         /*
          * Decrement the blockSize loop counter
          */
-        blkCnt--;
+        blkCnt -= 4;
         /*
          * advance vector source and destination pointers
          */
         pSrcA += 4;
         pSrcB += 4;
-    }
-    /*
-     * tail
-     */
-    blkCnt = blockSize & 3;
-    if (blkCnt > 0U)
-    {
-        mve_pred16_t p0 = vctp32q(blkCnt);
-        vecA = vld1q(pSrcA);
-        vecB = vld1q(pSrcB);
-        sum = vrmlaldavhaq_p(sum, vecA, vecB, p0);
-    }
+    } while (blkCnt > 0);
 
     /*
      * vrmlaldavhaq provides extra intermediate accumulator headroom.
