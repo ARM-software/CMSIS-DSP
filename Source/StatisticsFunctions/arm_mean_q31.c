@@ -60,35 +60,24 @@ ARM_DSP_ATTRIBUTE void arm_mean_q31(
         uint32_t blockSize,
         q31_t * pResult)
 {
-    uint32_t  blkCnt;           /* loop counters */
+    int32_t blkCnt;           /* loop counters */
     q31x4_t vecSrc;
-    q63_t     sum = 0LL;
-
+    q63_t   sum = 0LL;
 
     /* Compute 4 outputs at a time */
-    blkCnt = blockSize >> 2U;
-    while (blkCnt > 0U)
-    {
+    blkCnt = (int32_t)blockSize;
+    do {
+        mve_pred16_t p0 = vctp32q(blkCnt);
 
-        vecSrc = vldrwq_s32(pSrc);
+        vecSrc = vldrwq_z_s32(pSrc, p0);
         /*
          * sum lanes
          */
-        sum = vaddlvaq(sum, vecSrc);
+        sum = vaddlvaq_p(sum, vecSrc, p0);
 
-        blkCnt --;
+        blkCnt -= 4;
         pSrc += 4;
-    }
-
-    /* Tail */
-    blkCnt = blockSize & 0x3;
-
-    while (blkCnt > 0U)
-    {
-      /* C = (A[0] + A[1] + A[2] + ... + A[blockSize-1]) */
-      sum += *pSrc++;
-      blkCnt --;
-    }
+    } while (blkCnt > 0);
 
     *pResult = arm_div_int64_to_int32(sum, blockSize);
 }

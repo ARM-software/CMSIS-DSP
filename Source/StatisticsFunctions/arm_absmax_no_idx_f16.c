@@ -62,45 +62,29 @@ ARM_DSP_ATTRIBUTE void arm_absmax_no_idx_f16(
         uint32_t blockSize,
         float16_t * pResult)
 {
-   uint16_t  blkCnt;           /* loop counters */
+    int32_t blkCnt;           /* loop counters */
     f16x8_t vecSrc;
     float16_t const *pSrcVec;
     f16x8_t curExtremValVec = vdupq_n_f16(F16_ABSMIN);
     float16_t maxValue = F16_ABSMIN;
     mve_pred16_t p0;
 
-
-    pSrcVec = (float16_t const *) pSrc;
-    blkCnt = blockSize >> 3;
-    while (blkCnt > 0)
-    {
+    pSrcVec = (float16_t const *)pSrc;
+    blkCnt = (int32_t)blockSize;
+    do {
+        p0 = vctp16q(blkCnt);
         vecSrc = vldrhq_f16(pSrcVec);  
         pSrcVec += 8;
         /*
          * update per-lane max.
          */
-        curExtremValVec = vmaxnmaq(vecSrc, curExtremValVec);
+        curExtremValVec = vmaxnmaq_m(curExtremValVec, vecSrc, p0);
         /*
          * Decrement the blockSize loop counter
          */
-        blkCnt--;
-    }
-    /*
-     * tail
-     * (will be merged thru tail predication)
-     */
-    blkCnt = blockSize & 7;
-    if (blkCnt > 0U)
-    {
-        vecSrc = vldrhq_f16(pSrcVec);  
-        pSrcVec += 8;
-        p0 = vctp16q(blkCnt);
-        /*
-         * Get current max per lane and current index per lane
-         * when a max is selected
-         */
-         curExtremValVec = vmaxnmaq_m(curExtremValVec, vecSrc, p0);
-    }
+        blkCnt -= 8;
+    } while (blkCnt > 0);
+
     /*
      * Get max value across the vector
      */

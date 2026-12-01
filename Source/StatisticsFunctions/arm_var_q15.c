@@ -62,23 +62,21 @@ ARM_DSP_ATTRIBUTE void arm_var_q15(
         uint32_t blockSize,
         q15_t * pResult)
 {
-    uint32_t  blkCnt;     /* loop counters */
-    q15x8_t         vecSrc;
-    q63_t           sumOfSquares = 0LL;
-    q63_t           meanOfSquares, squareOfMean;        /* square of mean and mean of square */
-    q63_t           sum = 0LL;
-    q15_t in; 
+    int32_t blkCnt;     /* loop counters */
+    q15x8_t vecSrc;
+    q63_t   sumOfSquares = 0LL;
+    q63_t   meanOfSquares, squareOfMean;        /* square of mean and mean of square */
+    q63_t   sum = 0LL;
 
     if (blockSize <= 1U) {
         *pResult = 0;
         return;
     }
 
-
-    blkCnt = blockSize >> 3;
-    while (blkCnt > 0U)
-    {
-        vecSrc = vldrhq_s16(pSrc);
+    blkCnt = (int32_t)blockSize;
+    do {
+        mve_pred16_t p0 = vctp16q(blkCnt);
+        vecSrc = vldrhq_z_s16(pSrc, p0);
         /* C = (A[0] * A[0] + A[1] * A[1] + ... + A[blockSize-1] * A[blockSize-1]) */
         /* Compute Sum of squares of the input samples
          * and then store the result in a temporary variable, sumOfSquares. */
@@ -86,30 +84,9 @@ ARM_DSP_ATTRIBUTE void arm_var_q15(
         sumOfSquares = vmlaldavaq_s16(sumOfSquares, vecSrc, vecSrc);
         sum = vaddvaq_s16(sum, vecSrc);
 
-        blkCnt --;
+        blkCnt -= 8;
         pSrc += 8;
-    }
-
-    /* Tail */
-    blkCnt = blockSize & 7;
-    while (blkCnt > 0U)
-    {
-      /* C = A[0] * A[0] + A[1] * A[1] + ... + A[blockSize-1] * A[blockSize-1] */
-      /* C = A[0] + A[1] + ... + A[blockSize-1] */
-
-      in = *pSrc++;
-      /* Compute sum of squares and store result in a temporary variable, sumOfSquares. */
-#if defined (ARM_MATH_DSP)
-      sumOfSquares = __SMLALD(in, in, sumOfSquares);
-#else
-      sumOfSquares += (in * in);
-#endif /* #if defined (ARM_MATH_DSP) */
-      /* Compute sum and store result in a temporary variable, sum. */
-      sum += in;
-  
-      /* Decrement loop counter */
-      blkCnt--;
-    }
+    } while (blkCnt > 0);
 
     /* Compute Mean of squares of the input samples
      * and then store the result in a temporary variable, meanOfSquares. */
