@@ -56,7 +56,7 @@ ARM_DSP_ATTRIBUTE void arm_svm_linear_predict_f32(
     const float32_t * in,
     int32_t * pResult)
 {
-        /* inlined Matrix x Vector function interleaved with dot prod */
+    /* inlined Matrix x Vector function interleaved with dot prod */
     uint32_t        numRows = S->nbOfSupportVectors;
     uint32_t        numCols = S->vectorDimension;
     const float32_t *pSupport = S->supportVectors;
@@ -64,7 +64,7 @@ ARM_DSP_ATTRIBUTE void arm_svm_linear_predict_f32(
     const float32_t *pInA0;
     const float32_t *pInA1;
     uint32_t         row;
-    uint32_t         blkCnt;     /* loop counters */
+    int32_t          blkCnt;     /* loop counters */
     const float32_t *pDualCoef = S->dualCoefficients;
     float32_t       sum = S->intercept;
     row = numRows;
@@ -103,46 +103,29 @@ ARM_DSP_ATTRIBUTE void arm_svm_linear_predict_f32(
         pSrcA2Vec = pInA2;
         pSrcA3Vec = pInA3;
 
-        blkCnt = numCols >> 2;
-        while (blkCnt > 0U) {
-            f32x4_t         vecA;
-
-            vecIn = vld1q(pInVec);
-            pInVec += 4;
-            vecA = vld1q(pSrcA0Vec);
-            pSrcA0Vec += 4;
-            acc0 = vfmaq(acc0, vecIn, vecA);
-            vecA = vld1q(pSrcA1Vec);
-            pSrcA1Vec += 4;
-            acc1 = vfmaq(acc1, vecIn, vecA);
-            vecA = vld1q(pSrcA2Vec);
-            pSrcA2Vec += 4;
-            acc2 = vfmaq(acc2, vecIn, vecA);
-            vecA = vld1q(pSrcA3Vec);
-            pSrcA3Vec += 4;
-            acc3 = vfmaq(acc3, vecIn, vecA);
-
-            blkCnt--;
-        }
-        /*
-         * tail
-         * (will be merged thru tail predication)
-         */
-        blkCnt = numCols & 3;
-        if (blkCnt > 0U) {
+        blkCnt = (int32_t)numCols;
+        do {
             mve_pred16_t    p0 = vctp32q(blkCnt);
             f32x4_t         vecA;
 
-            vecIn = vldrwq_z_f32(pInVec, p0);
-            vecA = vldrwq_z_f32(pSrcA0Vec, p0);
-            acc0 = vfmaq(acc0, vecIn, vecA);
-            vecA = vldrwq_z_f32(pSrcA1Vec, p0);
-            acc1 = vfmaq(acc1, vecIn, vecA);
-            vecA = vldrwq_z_f32(pSrcA2Vec, p0);
-            acc2 = vfmaq(acc2, vecIn, vecA);
-            vecA = vldrwq_z_f32(pSrcA3Vec, p0);
-            acc3 = vfmaq(acc3, vecIn, vecA);
-        }
+            vecIn = vld1q_z_f32(pInVec, p0);
+            pInVec += 4;
+            vecA = vld1q_z_f32(pSrcA0Vec, p0);
+            pSrcA0Vec += 4;
+            acc0 = vfmaq_m_f32(acc0, vecIn, vecA, p0);
+            vecA = vld1q_z_f32(pSrcA1Vec, p0);
+            pSrcA1Vec += 4;
+            acc1 = vfmaq_m_f32(acc1, vecIn, vecA, p0);
+            vecA = vld1q_z_f32(pSrcA2Vec, p0);
+            pSrcA2Vec += 4;
+            acc2 = vfmaq_m_f32(acc2, vecIn, vecA, p0);
+            vecA = vld1q_z_f32(pSrcA3Vec, p0);
+            pSrcA3Vec += 4;
+            acc3 = vfmaq_m_f32(acc3, vecIn, vecA, p0);
+
+            blkCnt -= 4;
+        } while (blkCnt > 0);
+
         /*
          * Sum the partial parts
          */
@@ -186,36 +169,23 @@ ARM_DSP_ATTRIBUTE void arm_svm_linear_predict_f32(
         pSrcA0Vec = pInA0;
         pSrcA1Vec = pInA1;
 
-        blkCnt = numCols >> 2;
-        while (blkCnt > 0U) {
-            f32x4_t         vecA;
-
-            vecIn = vld1q(pInVec);
-            pInVec += 4;
-            vecA = vld1q(pSrcA0Vec);
-            pSrcA0Vec += 4;
-            acc0 = vfmaq(acc0, vecIn, vecA);
-            vecA = vld1q(pSrcA1Vec);
-            pSrcA1Vec += 4;
-            acc1 = vfmaq(acc1, vecIn, vecA);
-
-            blkCnt--;
-        }
-        /*
-         * tail
-         * (will be merged thru tail predication)
-         */
-        blkCnt = numCols & 3;
-        if (blkCnt > 0U) {
+        blkCnt = (int32_t)numCols;
+        do {
             mve_pred16_t    p0 = vctp32q(blkCnt);
             f32x4_t         vecA;
 
-            vecIn = vldrwq_z_f32(pInVec, p0);
-            vecA = vldrwq_z_f32(pSrcA0Vec, p0);
-            acc0 = vfmaq(acc0, vecIn, vecA);
-            vecA = vldrwq_z_f32(pSrcA1Vec, p0);
-            acc1 = vfmaq(acc1, vecIn, vecA);
-        }
+            vecIn = vld1q_z_f32(pInVec, p0);
+            pInVec += 4;
+            vecA = vld1q_z_f32(pSrcA0Vec, p0);
+            pSrcA0Vec += 4;
+            acc0 = vfmaq_m_f32(acc0, vecIn, vecA, p0);
+            vecA = vld1q_z_f32(pSrcA1Vec, p0);
+            pSrcA1Vec += 4;
+            acc1 = vfmaq_m_f32(acc1, vecIn, vecA, p0);
+
+            blkCnt -= 4;
+        } while (blkCnt > 0);
+
         /*
          * Sum the partial parts
          */
@@ -223,7 +193,6 @@ ARM_DSP_ATTRIBUTE void arm_svm_linear_predict_f32(
         acc0 = vfmaq_n_f32(acc0,acc1,*pDualCoef++);
 
         sum += vecAddAcrossF32Mve(acc0);
-
 
         pSrcA += numCols * 2;
         row -= 2;
@@ -248,36 +217,24 @@ ARM_DSP_ATTRIBUTE void arm_svm_linear_predict_f32(
 
         pSrcA0Vec = pInA0;
 
-        blkCnt = numCols >> 2;
-        while (blkCnt > 0U) {
-            f32x4_t         vecA;
-
-            vecIn = vld1q(pInVec);
-            pInVec += 4;
-            vecA = vld1q(pSrcA0Vec);
-            pSrcA0Vec += 4;
-            acc0 = vfmaq(acc0, vecIn, vecA);
-
-            blkCnt--;
-        }
-        /*
-         * tail
-         * (will be merged thru tail predication)
-         */
-        blkCnt = numCols & 3;
-        if (blkCnt > 0U) {
+        blkCnt = (int32_t)numCols;
+        do {
             mve_pred16_t    p0 = vctp32q(blkCnt);
             f32x4_t         vecA;
 
-            vecIn = vldrwq_z_f32(pInVec, p0);
-            vecA = vldrwq_z_f32(pSrcA0Vec, p0);
-            acc0 = vfmaq(acc0, vecIn, vecA);
-        }
+            vecIn = vld1q_z_f32(pInVec, p0);
+            pInVec += 4;
+            vecA = vld1q_z_f32(pSrcA0Vec, p0);
+            pSrcA0Vec += 4;
+            acc0 = vfmaq_m_f32(acc0, vecIn, vecA, p0);
+
+            blkCnt -= 4;
+        } while (blkCnt > 0);
+
         /*
          * Sum the partial parts
          */
         sum += *pDualCoef++ * vecAddAcrossF32Mve(acc0);
-
     }
 
     *pResult = S->classes[STEP(sum)];
