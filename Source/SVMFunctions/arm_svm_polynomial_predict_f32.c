@@ -205,7 +205,7 @@ ARM_DSP_ATTRIBUTE void arm_svm_polynomial_predict_f32(
 
         vSum = vfmaq_m_f32(vSum, vld1q(pDualCoef),
                            arm_vec_exponent_f32
-                           (vaddq_n_f32(vmulq_n_f32(vtmp, S->gamma), S->coef0), S->degree), 
+                           (vaddq_n_f32(vmulq_n_f32(vtmp, S->gamma), S->coef0), S->degree),
                            vctp32q(2));
         
         pDualCoef += 2;
@@ -253,7 +253,7 @@ ARM_DSP_ATTRIBUTE void arm_svm_polynomial_predict_f32(
         vtmp = vsetq_lane(vecAddAcrossF32Mve(acc0), vtmp, 0);
         vSum = vfmaq_m_f32(vSum, vld1q(pDualCoef),
                            arm_vec_exponent_f32
-                           (vaddq_n_f32(vmulq_n_f32(vtmp, S->gamma), S->coef0), S->degree), 
+                           (vaddq_n_f32(vmulq_n_f32(vtmp, S->gamma), S->coef0), S->degree),
                            vctp32q(1));
     }
     sum += vecAddAcrossF32Mve(vSum);
