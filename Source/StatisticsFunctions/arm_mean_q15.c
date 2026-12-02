@@ -73,7 +73,7 @@ ARM_DSP_ATTRIBUTE void arm_mean_q15(
         /*
          * sum lanes
          */
-        sum = vaddvaq(sum, vecSrc);
+        sum = vaddvaq_p_s16(sum, vecSrc, p0);
 
         blkCnt -= 8;
         pSrc += 8;

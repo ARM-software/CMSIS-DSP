@@ -74,7 +74,7 @@ ARM_DSP_ATTRIBUTE void arm_power_q15(
         /*
          * sum lanes
          */
-        sum = vmlaldavaq(sum, vecSrc, vecSrc);
+        sum = vmlaldavaq_p_s16(sum, vecSrc, vecSrc, p0);
 
         blkCnt -= 8;
         pSrc += 8;

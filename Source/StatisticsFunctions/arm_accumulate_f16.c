@@ -65,6 +65,8 @@
 
 #if defined(ARM_MATH_MVE_FLOAT16) && !defined(ARM_MATH_AUTOVECTORIZE)
 
+#include "arm_helium_utils.h"
+
 ARM_DSP_ATTRIBUTE void arm_accumulate_f16(
     const float16_t * pSrc,
     uint32_t blockSize,
@@ -74,7 +76,7 @@ ARM_DSP_ATTRIBUTE void arm_accumulate_f16(
   int32_t blkCnt;
   f16x8_t vecSum = vdupq_n_f16(0);
 
-  /* Compute 8 outputs at a time */
+  /* Process 8 inputs at a time */
   blkCnt = (int32_t)blockSize;
   do {
     mve_pred16_t p0 = vctp16q(blkCnt);
@@ -149,4 +151,4 @@ ARM_DSP_ATTRIBUTE void arm_accumulate_f16(
  @} end of Accumulation group
  */
 
- #endif /* #if defined(ARM_FLOAT16_SUPPORTED) */ 
+ #endif /* #if defined(ARM_FLOAT16_SUPPORTED) */

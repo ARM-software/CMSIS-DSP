@@ -81,8 +81,8 @@ ARM_DSP_ATTRIBUTE void arm_var_q15(
         /* Compute Sum of squares of the input samples
          * and then store the result in a temporary variable, sumOfSquares. */
 
-        sumOfSquares = vmlaldavaq_s16(sumOfSquares, vecSrc, vecSrc);
-        sum = vaddvaq_s16(sum, vecSrc);
+        sumOfSquares = vmlaldavaq_p_s16(sumOfSquares, vecSrc, vecSrc, p0);
+        sum = vaddvaq_p_s16(sum, vecSrc, p0);
 
         blkCnt -= 8;
         pSrc += 8;

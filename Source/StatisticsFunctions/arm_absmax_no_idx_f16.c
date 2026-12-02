@@ -73,7 +73,7 @@ ARM_DSP_ATTRIBUTE void arm_absmax_no_idx_f16(
     blkCnt = (int32_t)blockSize;
     do {
         p0 = vctp16q(blkCnt);
-        vecSrc = vldrhq_f16(pSrcVec);  
+        vecSrc = vldrhq_z_f16(pSrcVec, p0);
         pSrcVec += 8;
         /*
          * update per-lane max.

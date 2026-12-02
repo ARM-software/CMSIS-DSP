@@ -74,7 +74,7 @@ ARM_DSP_ATTRIBUTE void arm_power_q31(
         /*
          * sum lanes
          */
-        sum = vrmlaldavhaq(sum, vecSrc, vecSrc);
+        sum = vrmlaldavhaq_p_s32(sum, vecSrc, vecSrc, p0);
 
         blkCnt -= 4;
         pSrc += 4;
