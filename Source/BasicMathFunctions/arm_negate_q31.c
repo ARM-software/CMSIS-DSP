@@ -71,7 +71,7 @@ ARM_DSP_ATTRIBUTE void arm_negate_q31(
          * C = -A
          * Negate and then store the results in the destination buffer.
          */
-        vecSrc = vld1q(pSrc);
+        vecSrc = vldrwq_z_s32(pSrc, p0);
         vstrwq_p(pDst, vqnegq(vecSrc), p0);
         /*
          * Decrement the blockSize loop counter

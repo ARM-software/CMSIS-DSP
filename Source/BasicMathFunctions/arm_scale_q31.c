@@ -81,7 +81,7 @@ ARM_DSP_ATTRIBUTE void arm_scale_q31(
          * C = A * scale
          * Scale the input and then store the result in the destination buffer.
          */
-        vecSrc = vld1q(pSrc);
+        vecSrc = vldrwq_z_s32(pSrc, p0);
         vecDst = vmulhq(vecSrc, vdupq_n_s32(scaleFract));
         vecDst = vqshlq_r(vecDst, shift + 1);
         vstrwq_p(pDst, vecDst, p0);

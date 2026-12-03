@@ -74,8 +74,8 @@ ARM_DSP_ATTRIBUTE void arm_add_q15(
          * C = A + B
          * Add and then store the results in the destination buffer.
          */
-        vecA = vld1q(pSrcA);
-        vecB = vld1q(pSrcB);
+        vecA = vldrhq_z_s16(pSrcA, p0);
+        vecB = vldrhq_z_s16(pSrcB, p0);
         vstrhq_p(pDst, vqaddq(vecA, vecB), p0);
         /*
          * Decrement the blockSize loop counter

@@ -62,7 +62,7 @@ ARM_DSP_ATTRIBUTE void arm_sub_q31(
         q31_t * pDst,
         uint32_t blockSize)
 {
-    int32_t blkCnt;   
+    int32_t blkCnt;
     q31x4_t vecA;
     q31x4_t vecB;
 
@@ -74,8 +74,8 @@ ARM_DSP_ATTRIBUTE void arm_sub_q31(
          * C = A - B
          * Subtract and then store the results in the destination buffer.
          */
-        vecA = vld1q(pSrcA);
-        vecB = vld1q(pSrcB);
+        vecA = vldrwq_z_s32(pSrcA, p0);
+        vecB = vldrwq_z_s32(pSrcB, p0);
         vstrwq_p(pDst, vqsubq(vecA, vecB), p0);
         /*
          * Decrement the blockSize loop counter

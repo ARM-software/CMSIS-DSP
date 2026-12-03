@@ -72,8 +72,8 @@ ARM_DSP_ATTRIBUTE void arm_mult_q31(
          * C = A * B
          * Multiply the inputs and then store the results in the destination buffer.
          */
-        vecA = vld1q(pSrcA);
-        vecB = vld1q(pSrcB);
+        vecA = vldrwq_z_s32(pSrcA, p0);
+        vecB = vldrwq_z_s32(pSrcB, p0);
         vstrwq_p(pDst, vqdmulhq(vecA, vecB), p0);
         /*
          * Decrement the blockSize loop counter

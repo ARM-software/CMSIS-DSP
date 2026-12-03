@@ -71,7 +71,7 @@ ARM_DSP_ATTRIBUTE void arm_abs_q31(
          * C = |A|
          * Calculate absolute and then store the results in the destination buffer.
          */
-        vecSrc = vld1q(pSrc);
+        vecSrc = vldrwq_z_s32(pSrc, p0);
         vstrwq_p(pDst, vqabsq(vecSrc), p0);
         /*
          * Decrement the blockSize loop counter

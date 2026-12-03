@@ -79,8 +79,8 @@ ARM_DSP_ATTRIBUTE void arm_dot_prod_q31(
          * C = A[0]* B[0] + A[1]* B[1] + A[2]* B[2] + .....+ A[blockSize-1]* B[blockSize-1]
          * Calculate dot product and then store the result in a temporary buffer.
          */
-        vecA = vld1q(pSrcA);
-        vecB = vld1q(pSrcB);
+        vecA = vldrwq_z_s32(pSrcA, p0);
+        vecB = vldrwq_z_s32(pSrcB, p0);
         sum = vrmlaldavhaq_p(sum, vecA, vecB, p0);
         /*
          * Decrement the blockSize loop counter

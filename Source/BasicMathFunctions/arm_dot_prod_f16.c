@@ -62,8 +62,8 @@ ARM_DSP_ATTRIBUTE void arm_dot_prod_f16(
 {
     f16x8_t vecA, vecB;
     f16x8_t vecSum;
-    int32_t blkCnt; 
-    float16_t sum = 0.0f;  
+    int32_t blkCnt;
+    float16_t sum = 0.0f;
     vecSum = vdupq_n_f16(0.0f);
 
     /* Compute 8 outputs at a time */
@@ -73,7 +73,7 @@ ARM_DSP_ATTRIBUTE void arm_dot_prod_f16(
         /*
         * C = A[0]* B[0] + A[1]* B[1] + A[2]* B[2] + .....+ A[blockSize-1]* B[blockSize-1]
         * Calculate dot product and then store the result in a temporary buffer.
-        * and advance vector source and destination pointers
+        * and advance vector source pointers
         */
         vecA = vldrhq_z_f16(pSrcA, p0);
         vecB = vldrhq_z_f16(pSrcB, p0);

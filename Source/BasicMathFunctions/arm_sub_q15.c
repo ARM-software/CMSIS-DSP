@@ -74,8 +74,8 @@ ARM_DSP_ATTRIBUTE void arm_sub_q15(
          * C = A - B
          * Subtract and then store the results in the destination buffer.
          */
-        vecA = vld1q(pSrcA);
-        vecB = vld1q(pSrcB);
+        vecA = vldrhq_z_s16(pSrcA, p0);
+        vecB = vldrhq_z_s16(pSrcB, p0);
         vstrhq_p(pDst, vqsubq(vecA, vecB), p0);
         /*
          * Decrement the blockSize loop counter

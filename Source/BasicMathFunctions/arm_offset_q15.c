@@ -72,7 +72,7 @@ ARM_DSP_ATTRIBUTE void arm_offset_q15(
          * C = A + offset
          * Add offset and then store the result in the destination buffer.
          */
-        vecSrc = vld1q(pSrc);
+        vecSrc = vldrhq_z_s16(pSrc, p0);
         vstrhq_p(pDst, vqaddq(vecSrc, offset), p0);
         /*
          * Decrement the blockSize loop counter
