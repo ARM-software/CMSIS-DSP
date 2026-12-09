@@ -662,10 +662,26 @@ extern void arm_radix8_butterfly_f32(
   const float32_t * pCoef,
         uint16_t twidCoefModifier);
 
-extern void arm_bitreversal_32(
-        uint32_t * pSrc,
-  const uint16_t bitRevLen,
-  const uint16_t * pBitRevTable);
+static void arm_cfft_bitreversal_f32(
+        float32_t *pSrc,
+        uint16_t bitRevLen,
+  const uint16_t *pBitRevTable)
+{
+  uint32_t i;
+  for (i = 0; i < bitRevLen; i += 2)
+  {
+    /* The table contains byte offsets to interleaved complex samples. */
+    float32_t *a = pSrc + pBitRevTable[i] / sizeof(*pSrc);
+    float32_t *b = pSrc + pBitRevTable[i + 1] / sizeof(*pSrc);
+    float32_t tmp = a[0];
+    a[0] = b[0];
+    b[0] = tmp;
+
+    tmp = a[1];
+    a[1] = b[1];
+    b[1] = tmp;
+  }
+}
 
 /**
   @ingroup groupTransforms
@@ -1283,7 +1299,7 @@ ARM_DSP_ATTRIBUTE void arm_cfft_f32(
   }
 
   if ( bitReverseFlag )
-    arm_bitreversal_32 ((uint32_t*) p1, S->bitRevLength, S->pBitRevTable);
+    arm_cfft_bitreversal_f32 (p1, S->bitRevLength, S->pBitRevTable);
 
   if (ifftFlag == 1U)
   {
