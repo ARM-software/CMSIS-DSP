@@ -160,6 +160,13 @@ ARM_DSP_ATTRIBUTE arm_status arm_mat_trans_q31(
 #endif /* #ifdef ARM_MATH_MATRIX_CHECK */
 
   {
+    /* An empty matrix has nothing to transpose; the loop below would run
+       once and read memory outside the input buffer. */
+    if ((nRows == 0U) || (nCols == 0U))
+    {
+      return (ARM_MATH_SUCCESS);
+    }
+
     /* Matrix transpose by exchanging the rows with columns */
     /* row loop */
     do

@@ -808,6 +808,13 @@ ARM_DSP_ATTRIBUTE arm_status arm_mat_cmplx_mult_f16(
 #endif /* #ifdef ARM_MATH_MATRIX_CHECK */
 
   {
+    /* An empty result needs no computation; the loops below would run once
+       and access memory outside the input and output buffers. */
+    if ((numRowsA == 0U) || (numColsB == 0U))
+    {
+      return (ARM_MATH_SUCCESS);
+    }
+
     /* The following loop performs the dot-product of each row in pSrcA with each column in pSrcB */
     /* row loop */
     do
