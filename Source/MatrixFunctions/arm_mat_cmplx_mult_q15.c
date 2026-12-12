@@ -317,7 +317,10 @@ ARM_DSP_ATTRIBUTE arm_status arm_mat_cmplx_mult_q15(
 
 
 #else
-#if defined(ARM_MATH_NEON)
+/* This implementation loads and stores 64-bit lanes in pairs with ld2/st2,
+   which is only available in AArch64 NEON. Use the scalar implementation
+   when building for AArch32 so that -DNEON remains usable for ARMv7. */
+#if defined(ARM_MATH_NEON) && defined(__aarch64__)
 
 /**
   @brief         Q15 Complex matrix multiplication.
@@ -742,7 +745,7 @@ ARM_DSP_ATTRIBUTE arm_status arm_mat_cmplx_mult_q15(
   /* Return to application */
   return (status);
 }
-#endif /* #if defined (ARM_MATH_NEON) */
+#endif /* #if defined (ARM_MATH_NEON) && defined (__aarch64__) */
 #endif /* defined(ARM_MATH_MVEI) */
 
 /**
