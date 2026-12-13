@@ -33,8 +33,6 @@
 #include "arm_sorting.h"
 
 
-#if !defined(ARM_MATH_NEON)
-
 static void arm_bitonic_sort_core_f32(float32_t *pSrc, uint32_t n, uint8_t dir)
 {
     uint32_t step;
@@ -70,7 +68,7 @@ static void arm_bitonic_sort_core_f32(float32_t *pSrc, uint32_t n, uint8_t dir)
 
 	    for(k=0; k<step; k++)
 	    {
-		if(*leftPtr > *rightPtr)
+		if(dir == (*leftPtr > *rightPtr))
 		{
 		    // Swap
 	    	    temp=*leftPtr;
@@ -84,7 +82,6 @@ static void arm_bitonic_sort_core_f32(float32_t *pSrc, uint32_t n, uint8_t dir)
 	}
     }
 }
-#endif
 
 #if defined(ARM_MATH_NEON)
 
@@ -918,14 +915,12 @@ const arm_sort_instance_f32 * S,
       float32_t * pDst, 
       uint32_t blockSize)
 {
-    uint16_t s, i;
+    uint32_t s, i;
     uint8_t dir = S->dir;
 
 #if defined(ARM_MATH_NEON) 
-    (void)s;
-
     float32_t * pOut;
-    uint16_t counter = blockSize>>5;
+    uint32_t counter = blockSize>>5;
 
     if( (blockSize & (blockSize-1)) == 0 ) // Powers of 2 only
     {
@@ -938,19 +933,20 @@ const arm_sort_instance_f32 * S,
         float32x4x2_t cd1, cd2;
 
 	if(blockSize == 1)
-		pOut = pSrc;
+		pOut[0] = pSrc[0];
 	else if(blockSize == 2)
 	{
-            float32_t temp;
-            
             if( dir==(pSrc[0]>pSrc[1]) )
             {
-                temp = pSrc[1];
+                float32_t temp = pSrc[1];
                 pOut[1] = pSrc[0];
                 pOut[0] = temp;
             }
 	    else
-		pOut = pSrc;
+	    {
+		pOut[0] = pSrc[0];
+		pOut[1] = pSrc[1];
+	    }
 	}
 	else if(blockSize == 4)
         {
@@ -1009,7 +1005,13 @@ const arm_sort_instance_f32 * S,
             for(i=0; i<counter; i++)
                 arm_bitonic_merge_256_f32(pOut+256*i, dir);
 
-            // Etc...
+            // The vector kernels above merge up to 256 elements. Merge the
+            // remaining levels with the scalar core.
+            for(s=512; s<=blockSize; s=s*2)
+            {
+                for(i=0; i<blockSize; i=i+s)
+                    arm_bitonic_sort_core_f32(pOut+i, s, dir);
+            }
         }
     }
 
