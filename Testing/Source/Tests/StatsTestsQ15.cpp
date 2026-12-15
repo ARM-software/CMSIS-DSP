@@ -314,6 +314,54 @@ a double precision computation.
     }
 
   
+    void StatsTestsQ15::test_var_q15_large()
+    {
+        q15_t *inp = tmp.ptr();
+        q15_t *outp = output.ptr();
+
+        const uint32_t sizes[4] = {46341U, 46342U, 65536U, 65537U};
+        const q15_t values[4] = {(q15_t)256, (q15_t)256, (q15_t)64, (q15_t)64};
+
+        for (uint32_t c = 0U; c < 4U; c++)
+        {
+            for (uint32_t i = 0U; i < sizes[c]; i++)
+            {
+                inp[i] = values[c];
+            }
+            arm_var_q15(inp, sizes[c], &outp[c]);
+        }
+
+        /* Nonzero control: 32768 pairs of -4096 and 4096 followed by one zero. */
+        for (uint32_t i = 0U; i < 32768U; i++)
+        {
+            inp[2U * i] = (q15_t)-4096;
+            inp[2U * i + 1U] = (q15_t)4096;
+        }
+        inp[65536U] = (q15_t)0;
+        arm_var_q15(inp, 65537U, &outp[4]);
+
+        for (uint32_t c = 0U; c < 4U; c++)
+        {
+            ASSERT_EQ(outp[c], (q15_t)0);
+        }
+        ASSERT_EQ(outp[4], (q15_t)512);
+
+        /* The generic path of arm_std_q15 duplicates the variance arithmetic.
+         * Add a constant offset so that the sum is nonzero, then check the
+         * resulting standard deviation instead of the negative variance bug
+         * being masked by arm_sqrt_q15() returning 0 for negative inputs. */
+        for (uint32_t i = 0U; i < 32768U; i++)
+        {
+            inp[2U * i] = (q15_t)(-4096 + 64);
+            inp[2U * i + 1U] = (q15_t)(4096 + 64);
+        }
+        inp[65536U] = (q15_t)64;
+
+        q15_t std_result = (q15_t)1234;
+        arm_std_q15(inp, 65537U, &std_result);
+        ASSERT_EQ(std_result, (q15_t)4096);
+    }
+
     void StatsTestsQ15::test_mse_q15()
     {
         const q15_t *inpA  = inputA.ptr();
@@ -910,6 +958,15 @@ a double precision computation.
                index.create(1,StatsTestsQ15::OUT_S16_ID,mgr);
 
                refOffset = 3;
+            }
+            break;
+
+            case StatsTestsQ15::TEST_VAR_Q15_LARGE_46:
+            {
+               tmp.create(65537,StatsTestsQ15::TMP_Q15_ID,mgr);
+               output.create(5,StatsTestsQ15::OUT_Q15_ID,mgr);
+
+               refOffset = 0;
             }
             break;
 

@@ -67,6 +67,7 @@ ARM_DSP_ATTRIBUTE void arm_var_q15(
     q63_t           sumOfSquares = 0LL;
     q63_t           meanOfSquares, squareOfMean;        /* square of mean and mean of square */
     q63_t           sum = 0LL;
+    q63_t           denominator;
     q15_t in; 
 
     if (blockSize <= 1U) {
@@ -111,12 +112,24 @@ ARM_DSP_ATTRIBUTE void arm_var_q15(
       blkCnt--;
     }
 
-    /* Compute Mean of squares of the input samples
-     * and then store the result in a temporary variable, meanOfSquares. */
-    meanOfSquares = arm_div_int64_to_int32(sumOfSquares, (blockSize - 1U));
+    /* N * (N - 1) does not fit in a signed 32 bit denominator for large
+     * blocks, so widen the multiplication before dividing. */
+    denominator = (q63_t)blockSize * (q63_t)(blockSize - 1U);
 
-    /* Compute square of mean */
-    squareOfMean = arm_div_int64_to_int32((q63_t)sum * sum, (q31_t)(blockSize * (blockSize - 1U)));
+    if (denominator <= INT32_MAX)
+    {
+        /* Compute Mean of squares of the input samples
+         * and then store the result in a temporary variable, meanOfSquares. */
+        meanOfSquares = arm_div_int64_to_int32(sumOfSquares, (int32_t)(blockSize - 1U));
+
+        /* Compute square of mean */
+        squareOfMean = arm_div_int64_to_int32((q63_t)sum * sum, (int32_t)denominator);
+    }
+    else
+    {
+        meanOfSquares = clip_q63_to_q31(sumOfSquares / (q63_t)(blockSize - 1U));
+        squareOfMean = clip_q63_to_q31(((q63_t)sum * sum) / denominator);
+    }
 
     /* mean of the squares minus the square of the mean. */
     *pResult = (meanOfSquares - squareOfMean) >> 15;
@@ -220,7 +233,7 @@ ARM_DSP_ATTRIBUTE void arm_var_q15(
   meanOfSquares = (q31_t) (sumOfSquares / (q63_t)(blockSize - 1U));
 
   /* Compute square of mean */
-  squareOfMean = (q31_t) ((q63_t) sum * sum / (q63_t)(blockSize * (blockSize - 1U)));
+  squareOfMean = (q31_t) ((q63_t) sum * sum / ((q63_t)blockSize * (q63_t)(blockSize - 1U)));
 
   /* mean of squares minus the square of mean. */
   *pResult = (meanOfSquares - squareOfMean) >> 15U;
