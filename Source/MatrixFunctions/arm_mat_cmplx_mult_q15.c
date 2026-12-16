@@ -506,8 +506,16 @@ ARM_DSP_ATTRIBUTE arm_status arm_mat_cmplx_mult_q15(
 #endif /* #ifdef ARM_MATH_MATRIX_CHECK */
 
   {
-    /* Matrix transpose */
-    do
+    /* An empty result needs no computation; the loops below would run once
+       and access memory outside the input and output buffers. */
+    if ((numRowsA == 0U) || (numColsB == 0U))
+    {
+      return (ARM_MATH_SUCCESS);
+    }
+
+    /* Matrix transpose.  Skip it when pSrcB has no rows: the inner dimension
+       of the product is empty and the multiplication below writes zeros. */
+    while (row > 0U)
     {
       /* The pointer px is set to starting address of column being processed */
       px = pSrcBT + i;
@@ -577,7 +585,7 @@ ARM_DSP_ATTRIBUTE arm_status arm_mat_cmplx_mult_q15(
       /* Decrement row loop counter */
       row--;
 
-    } while (row > 0U);
+    }
 
     /* Reset variables for usage in following multiplication process */
     row = numRowsA;
