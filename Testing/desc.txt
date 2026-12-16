@@ -569,6 +569,8 @@ group Root {
                 Test saturation  arm_absmax_no_idx_q15:test_absmax_no_idx_q15
                 Test saturation  arm_absmax_q15:test_absmax_q15
 
+                Test large block  arm_var_q15:test_var_q15_large
+
               }
 
            }
