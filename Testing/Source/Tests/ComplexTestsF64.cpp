@@ -90,7 +90,6 @@
         ASSERT_REL_ERROR(output,ref,REL_ERROR);
     } 
 
-/*
     void ComplexTestsF64::test_cmplx_mult_real_f64()
     {
         const float64_t *inp1=input1.ptr();
@@ -106,7 +105,7 @@
 
         ASSERT_REL_ERROR(output,ref,REL_ERROR);
     } 
- */
+
     void ComplexTestsF64::setUp(Testing::testID_t id,std::vector<Testing::param_t>& params,Client::PatternMgr *mgr)
     {
       
