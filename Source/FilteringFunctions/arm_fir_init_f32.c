@@ -71,6 +71,14 @@
                  The remaining samples are the state of the FIR filter.
                  So the state buffer has size <code> numTaps + 2 * blockSize - 1 </code>
 
+  @par
+                 <code>blockSize</code> also determines where the filter history starts
+                 inside <code>pState</code>. The Helium version therefore requires the
+                 same <code>blockSize</code> in <code>arm_fir_init_f32()</code> and in
+                 every call to <code>arm_fir_f32()</code>. A different block size in a
+                 later call reads the history from the wrong offset and produces wrong
+                 output.
+
  */
 
 ARM_DSP_ATTRIBUTE void arm_fir_init_f32(
