@@ -18,6 +18,23 @@ This repository contains the CMSIS-DSP library and several other projects:
 
 You don't need any of the other projects to build and use CMSIS-DSP library. Building the other projects may require installation of other libraries (CMSIS), other tools (Arm Virtual Hardware) or CMSIS build tools.
 
+## Warning
+
+Compute kernels of CMSIS-DSP are designed to be used in specific
+conditions but do not test for those conditions.
+It is the responsibility of the algorithm developed on top of
+the CMSIS-DSP functions to ensure that they are used in the right conditions.
+
+Adding checks in all CMSIS-DSP functions to ensure they are used
+in the right way would have a performance impact and would
+contradict the goal of the library that is to provide
+efficient compute kernels.
+
+If you use some CMSIS-DSP functions in the
+wrong way, not respecting the documented
+conditions, you may have crashes, out of array accesses ...
+
+
 
 ### CMSIS-DSP Kernels
 

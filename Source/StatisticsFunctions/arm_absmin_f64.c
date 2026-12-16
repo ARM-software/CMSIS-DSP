@@ -42,8 +42,12 @@
 
 /**
   @brief         Minimum value of absolute values of a floating-point vector.
+  
+  The pre-conditions to use the function must be checked in the algorithm
+  using the function.
+  
   @param[in]     pSrc       points to the input vector
-  @param[in]     blockSize  number of samples in input vector
+  @param[in]     blockSize  number of samples in input vector  (must be > 1)
   @param[out]    pResult    minimum value returned here
   @param[out]    pIndex     index of minimum value returned here
  */
