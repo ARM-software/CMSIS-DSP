@@ -405,10 +405,11 @@ Functions</h2></td></tr>
 
 <p>Maximum value of a floating-point vector. </p>
 <p>Minimum value of a floating-point vector.</p>
+<p>The pre-conditions to use the function must be checked in the algorithm using the function.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">pSrc</td><td>points to the input vector </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">blockSize</td><td>number of samples in input vector </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">blockSize</td><td>number of samples in input vector (must be &gt; 1) </td></tr>
     <tr><td class="paramdir">[out]</td><td class="paramname">pResult</td><td>minimum value returned here </td></tr>
   </table>
   </dd>
