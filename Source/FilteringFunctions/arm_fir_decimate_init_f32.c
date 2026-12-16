@@ -73,8 +73,19 @@ ARM_DSP_ATTRIBUTE arm_status arm_fir_decimate_init_f32(
 {
   arm_status status;
 
+  /* M and numTaps must be positive to prevent undefined behavior */
+  if (M == 0U || numTaps == 0U)
+  {
+    /*
+      M = 0 results in division by zero
+      numTaps = 0 results in out-of-bounds memory access in subsequent calculations
+    */
+
+    /* Set status as ARM_MATH_ARGUMENT_ERROR */
+    status = ARM_MATH_ARGUMENT_ERROR;
+  }
   /* The size of the input block must be a multiple of the decimation factor */
-  if ((blockSize % M) != 0U)
+  else if ((blockSize % M) != 0U)
   {
     /* Set status as ARM_MATH_LENGTH_ERROR */
     status = ARM_MATH_LENGTH_ERROR;

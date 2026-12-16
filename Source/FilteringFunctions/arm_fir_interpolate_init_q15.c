@@ -75,8 +75,19 @@ ARM_DSP_ATTRIBUTE arm_status arm_fir_interpolate_init_q15(
 {
   arm_status status;
 
+  /* L and numTaps must be positive to prevent undefined behavior */
+  if (L == 0U || numTaps == 0U)
+  {
+    /*
+      L = 0 results in division by zero
+      numTaps = 0 results in out-of-bounds memory access in subsequent calculations
+    */
+
+    /* Set status as ARM_MATH_ARGUMENT_ERROR */
+    status = ARM_MATH_ARGUMENT_ERROR;
+  }
   /* The filter length must be a multiple of the interpolation factor */
-  if ((numTaps % L) != 0U)
+  else if ((numTaps % L) != 0U)
   {
     /* Set status as ARM_MATH_LENGTH_ERROR */
     status = ARM_MATH_LENGTH_ERROR;
