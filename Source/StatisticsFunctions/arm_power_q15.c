@@ -62,40 +62,23 @@ ARM_DSP_ATTRIBUTE void arm_power_q15(
         uint32_t blockSize,
         q63_t * pResult)
 {
-    uint32_t  blkCnt;           /* loop counters */
+    int32_t blkCnt;           /* loop counters */
     q15x8_t vecSrc;
-    q63_t     sum = 0LL;
-    q15_t in;
+    q63_t   sum = 0LL;
 
-   /* Compute 8 outputs at a time */
-    blkCnt = blockSize >> 3U;
-    while (blkCnt > 0U)
-    {
-        vecSrc = vldrhq_s16(pSrc);
+    /* Compute 8 outputs at a time */
+    blkCnt = (int32_t)blockSize;
+    do {
+        mve_pred16_t p0 = vctp16q(blkCnt);
+        vecSrc = vldrhq_z_s16(pSrc, p0);
         /*
          * sum lanes
          */
-        sum = vmlaldavaq(sum, vecSrc, vecSrc);
+        sum = vmlaldavaq_p_s16(sum, vecSrc, vecSrc, p0);
 
-        blkCnt --;
+        blkCnt -= 8;
         pSrc += 8;
-    }
-
-    /*
-     * tail
-     */
-    blkCnt = blockSize & 0x7;
-    while (blkCnt > 0U)
-    {
-      /* C = A[0] * A[0] + A[1] * A[1] + ... + A[blockSize-1] * A[blockSize-1] */
-  
-      /* Compute Power and store result in a temporary variable, sum. */
-      in = *pSrc++;
-      sum += ((q31_t) in * in);
-  
-      /* Decrement loop counter */
-      blkCnt--;
-    }
+    } while (blkCnt > 0);
 
     *pResult = sum;
 }
