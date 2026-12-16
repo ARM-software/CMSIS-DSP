@@ -110,8 +110,8 @@ ARM_DSP_ATTRIBUTE void arm_abs_f16(
     f16x8_t vec1;
     f16x8_t res;
 
-    /* Compute 4 outputs at a time */
-    blkCnt = blockSize >> 2U;
+    /* Compute 8 outputs at a time */
+    blkCnt = blockSize >> 3U;
 
     while (blkCnt > 0U)
     {
@@ -123,15 +123,15 @@ ARM_DSP_ATTRIBUTE void arm_abs_f16(
         vst1q_f16(pDst, res);
 
         /* Increment pointers */
-        pSrc += 4;
-        pDst += 4;
+        pSrc += 8;
+        pDst += 8;
         
         /* Decrement the loop counter */
         blkCnt--;
     }
 
     /* Tail */
-    blkCnt = blockSize & 0x3;
+    blkCnt = blockSize & 0x7;
 
 #else
 #if defined (ARM_MATH_LOOPUNROLL) && !defined(ARM_MATH_AUTOVECTORIZE)
