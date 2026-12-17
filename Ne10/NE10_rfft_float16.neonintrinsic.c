@@ -1596,7 +1596,7 @@ void arm_ne10_fft_c2r_1d_float16_neon (
 
 
     stage_count = S->r_factors_neon[0];
-    radix       = S->r_factors_neon[  stage_count << 1 ];
+    radix       = S->r_factors_neon[2];
     if (radix==2)
     {
         stage_count --;
