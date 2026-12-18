@@ -89,8 +89,7 @@ ARM_DSP_ATTRIBUTE float32_t arm_canberra_distance_f32(const float32_t *pA,const 
          * sklearn canberra function.
          */
         a = vdupq_m_n_f32(a, 0.0f, vcmpeqq(a, 0.0f));
-        c = vmulq(c, a);
-        accumV = vaddq(accumV, c);
+        accumV = vfmaq(accumV, c, a);
 
         pA += 4;
         pB += 4;
@@ -120,8 +119,7 @@ ARM_DSP_ATTRIBUTE float32_t arm_canberra_distance_f32(const float32_t *pA,const 
          * sklearn canberra function.
          */
         a = vdupq_m_n_f32(a, 0.0f, vcmpeqq(a, 0.0f));
-        c = vmulq(c, a);
-        accumV = vaddq_m(accumV, accumV, c, p0);
+        accumV = vfmaq_m(accumV, c, a, p0);
     }
 
     accum = vecAddAcrossF32Mve(accumV);
