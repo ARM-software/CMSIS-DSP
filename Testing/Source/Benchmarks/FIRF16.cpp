@@ -24,7 +24,7 @@ static __ALIGNED(8) float16_t coeffArray[64];
        samples.reload(FIRF16::SAMPLES1_F16_ID,mgr,this->nbSamples);
        coefs.reload(FIRF16::COEFS1_F16_ID,mgr,this->nbTaps);
 
-       state.create(ROUND_UP(this->nbSamples,8) + this->nbSamples + this->nbTaps - 1,FIRF16::STATE_F16_ID,mgr);
+       state.create(ARM_ROUND_UP(this->nbSamples,8) + this->nbSamples + this->nbTaps - 1,FIRF16::STATE_F16_ID,mgr);
        output.create(this->nbSamples,FIRF16::OUT_SAMPLES_F16_ID,mgr);
 
        switch(id)
