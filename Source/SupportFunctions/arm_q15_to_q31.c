@@ -58,21 +58,18 @@ ARM_DSP_ATTRIBUTE void arm_q15_to_q31(
         q31_t * pDst,
         uint32_t blockSize)
 {
+    int32_t blkCnt;
+    q31x4_t vecDst;
 
-  uint32_t blkCnt;
-
-  q31x4_t         vecDst;
-
-  blkCnt = blockSize>> 2;
-  while (blkCnt > 0U)
-  {
-
+    blkCnt = (int32_t)blockSize;
+    do {
+        mve_pred16_t p0 = vctp32q(blkCnt);
         /* C = (q31_t)A << 16 */
         /* convert from q15 to q31 and then store the results in the destination buffer */
         /* load q15 + 32-bit widening */
-        vecDst = vldrhq_s32((q15_t const *) pSrc);
+        vecDst = vldrhq_z_s32((q15_t const *) pSrc, p0);
         vecDst = vshlq_n(vecDst, 16);
-        vstrwq_s32(pDst, vecDst);
+        vstrwq_p_s32(pDst, vecDst, p0);
 
         /*
          * Decrement the blockSize loop counter
@@ -80,20 +77,8 @@ ARM_DSP_ATTRIBUTE void arm_q15_to_q31(
          */
         pDst += 4;
         pSrc += 4;
-        blkCnt --;
-    }
-
-  blkCnt = blockSize & 3;
-  while (blkCnt > 0U)
-  {
-    /* C = (q31_t) A << 16 */
-
-    /* Convert from q15 to q31 and store result in destination buffer */
-    *pDst++ = (q31_t) *pSrc++ << 16;
-
-    /* Decrement loop counter */
-    blkCnt--;
-  }
+        blkCnt -= 4;
+    } while (blkCnt > 0);
 }
 #else
 ARM_DSP_ATTRIBUTE void arm_q15_to_q31(

@@ -52,31 +52,17 @@ ARM_DSP_ATTRIBUTE void arm_fill_q15(
   q15_t * pDst,
   uint32_t blockSize)
 {
-  uint32_t blkCnt;  
-  blkCnt = blockSize >> 3;
-  while (blkCnt > 0U)
-  {
+  int32_t blkCnt;
 
-        vstrhq_s16(pDst,vdupq_n_s16(value));
-        /*
-         * Decrement the blockSize loop counter
-         * Advance vector source and destination pointers
-         */
-        pDst += 8;
-        blkCnt --;
-    }
+  /* Compute 8 outputs at a time */
+  blkCnt = (int32_t)blockSize;
+  do {
+    mve_pred16_t p0 = vctp16q(blkCnt);
+    vstrhq_p_s16(pDst, vdupq_n_s16(value), p0);
 
-  blkCnt = blockSize & 7;
-  while (blkCnt > 0U)
-  {
-    /* C = value */
-
-    /* Fill value in destination buffer */
-    *pDst++ = value;
-
-    /* Decrement loop counter */
-    blkCnt--;
-  }
+    pDst += 8;
+    blkCnt -= 8;
+  } while (blkCnt > 0);
 }
 
 #else

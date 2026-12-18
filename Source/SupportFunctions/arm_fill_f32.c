@@ -64,35 +64,17 @@ ARM_DSP_ATTRIBUTE void arm_fill_f32(
   float32_t * pDst,
   uint32_t blockSize)
 {
-  uint32_t blkCnt;
-  blkCnt = blockSize >> 2U;
+  int32_t blkCnt;
 
   /* Compute 4 outputs at a time */
-  while (blkCnt > 0U)
-  {
+  blkCnt = (int32_t)blockSize;
+  do {
+    mve_pred16_t p0 = vctp32q(blkCnt);
+    vstrwq_p_f32(pDst, vdupq_n_f32(value), p0);
 
-    vstrwq_f32(pDst,vdupq_n_f32(value));
-    /*
-     * Decrement the blockSize loop counter
-     * Advance vector source and destination pointers
-     */
     pDst += 4;
-    blkCnt --;
-  }
-
-  blkCnt = blockSize & 3;
-
-  while (blkCnt > 0U)
-  {
-    /* C = value */
-
-    /* Fill value in destination buffer */
-    *pDst++ = value;
-
-    /* Decrement loop counter */
-    blkCnt--;
-  }
-
+    blkCnt -= 4;
+  } while (blkCnt > 0);
 }
 #else
 #if defined(ARM_MATH_NEON_EXPERIMENTAL)

@@ -52,32 +52,18 @@ ARM_DSP_ATTRIBUTE void arm_copy_q15(
         q15_t * pDst,
         uint32_t blockSize)
 {
-  uint32_t blkCnt;
+  int32_t blkCnt;
 
-  blkCnt = blockSize >> 3;
-  while (blkCnt > 0U)
-  {
-      vstrhq_s16(pDst,vldrhq_s16(pSrc));
-      /*
-       * Decrement the blockSize loop counter
-       * Advance vector source and destination pointers
-       */
-      pSrc += 8;
-      pDst += 8;
-      blkCnt --;
-  }
+  /* Compute 8 outputs at a time */
+  blkCnt = (int32_t)blockSize;
+  do {
+    mve_pred16_t p0 = vctp16q(blkCnt);
+    vstrhq_p_s16(pDst, vldrhq_z_s16(pSrc, p0), p0);
 
-  blkCnt = blockSize & 7;
-  while (blkCnt > 0U)
-  {
-    /* C = A */
-
-    /* Copy and store result in destination buffer */
-    *pDst++ = *pSrc++;
-
-    /* Decrement loop counter */
-    blkCnt--;
-  }
+    pSrc += 8;
+    pDst += 8;
+    blkCnt -= 8;
+  } while (blkCnt > 0);
 }
 #else
 ARM_DSP_ATTRIBUTE void arm_copy_q15(
