@@ -69,44 +69,32 @@ ARM_DSP_ATTRIBUTE void arm_scale_q31(
     q31_t * pDst,
     uint32_t blockSize)
 {
-    uint32_t  blkCnt;           /* loop counters */
+    int32_t blkCnt;           /* loop counters */
     q31x4_t vecSrc;
     q31x4_t vecDst;
 
     /* Compute 4 outputs at a time */
-    blkCnt = blockSize >> 2;
-    while (blkCnt > 0U)
-    {
+    blkCnt = (int32_t)blockSize;
+    do {
+        mve_pred16_t p0 = vctp32q(blkCnt);
         /*
          * C = A * scale
          * Scale the input and then store the result in the destination buffer.
          */
-        vecSrc = vld1q(pSrc);
+        vecSrc = vldrwq_z_s32(pSrc, p0);
         vecDst = vmulhq(vecSrc, vdupq_n_s32(scaleFract));
         vecDst = vqshlq_r(vecDst, shift + 1);
-        vst1q(pDst, vecDst);
+        vstrwq_p(pDst, vecDst, p0);
         /*
          * Decrement the blockSize loop counter
          */
-        blkCnt--;
+        blkCnt -= 4;
         /*
          * advance vector source and destination pointers
          */
         pSrc += 4;
         pDst += 4;
-    }
-    /*
-     * tail
-     */
-    blkCnt = blockSize & 3;
-    if (blkCnt > 0U)
-    {
-        mve_pred16_t p0 = vctp32q(blkCnt);
-        vecSrc = vld1q(pSrc);
-        vecDst = vmulhq(vecSrc, vdupq_n_s32(scaleFract));
-        vecDst = vqshlq_r(vecDst, shift + 1);
-        vstrwq_p(pDst, vecDst, p0);
-    }
+    } while (blkCnt > 0);
 }
 
 #else

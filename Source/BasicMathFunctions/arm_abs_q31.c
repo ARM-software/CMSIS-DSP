@@ -60,41 +60,29 @@ ARM_DSP_ATTRIBUTE void arm_abs_q31(
     q31_t * pDst,
     uint32_t blockSize)
 {
-    uint32_t  blkCnt;           /* Loop counters */
+    int32_t blkCnt;           /* Loop counters */
     q31x4_t vecSrc;
 
     /* Compute 4 outputs at a time */
-    blkCnt = blockSize >> 2;
-
-    while (blkCnt > 0U)
-    {
+    blkCnt = (int32_t)blockSize;
+    do {
+        mve_pred16_t p0 = vctp32q(blkCnt);
         /*
          * C = |A|
          * Calculate absolute and then store the results in the destination buffer.
          */
-        vecSrc = vld1q(pSrc);
-        vst1q(pDst, vqabsq(vecSrc));
+        vecSrc = vldrwq_z_s32(pSrc, p0);
+        vstrwq_p(pDst, vqabsq(vecSrc), p0);
         /*
          * Decrement the blockSize loop counter
          */
-        blkCnt--;
+        blkCnt -= 4;
         /*
          * Advance vector source and destination pointers
          */
         pSrc += 4;
         pDst += 4;
-    }
-    /*
-     * Tail
-     */
-    blkCnt = blockSize & 3;
-
-    if (blkCnt > 0U)
-    {
-        mve_pred16_t p0 = vctp32q(blkCnt);
-        vecSrc = vld1q(pSrc);
-        vstrwq_p(pDst, vqabsq(vecSrc), p0);
-    }
+    } while (blkCnt > 0);
 }
 
 #else
