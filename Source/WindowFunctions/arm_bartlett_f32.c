@@ -76,6 +76,26 @@ ARM_DSP_ATTRIBUTE void arm_bartlett_f32(
         uint32_t blockSize)
 {
    float32_t k = 2.0f / ((float32_t) blockSize);
+
+#if defined(ARM_MATH_MVEF) && !defined(ARM_MATH_AUTOVECTORIZE)
+   int32_t   blkCnt;
+   f32x4_t   vecIdx = {0.0f, 1.0f, 2.0f, 3.0f};
+   f32x4_t   vtwo   = vdupq_n_f32(2.0f);
+
+   blkCnt = (int32_t)blockSize;
+
+   do {
+      mve_pred16_t p0 = vctp32q(blkCnt);
+      f32x4_t vw = vmulq_n_f32(vecIdx, k);
+      mve_pred16_t p1 = vcmpgtq_n_f32(vw, 1.0f);
+      vw = vsubq_m_f32(vw, vtwo, vw, p1);
+      vstrwq_p_f32(pDst, vw, p0);
+
+      pDst += 4;
+      vecIdx = vaddq_n_f32(vecIdx, 4.0f);
+      blkCnt -= 4;
+   } while (blkCnt > 0);
+#else
    float32_t w;
 
    for(uint32_t i=0;i<blockSize;i++)
@@ -87,6 +107,7 @@ ARM_DSP_ATTRIBUTE void arm_bartlett_f32(
      }
      pDst[i] = w;
    }
+#endif /* defined(ARM_MATH_MVEF) && !defined(ARM_MATH_AUTOVECTORIZE) */
 }
 
 /**

@@ -76,6 +76,25 @@ ARM_DSP_ATTRIBUTE void arm_welch_f32(
         uint32_t blockSize)
 {
    float32_t k = 2.0f / ((float32_t) blockSize);
+
+#if defined(ARM_MATH_MVEF) && !defined(ARM_MATH_AUTOVECTORIZE)
+   int32_t   blkCnt;
+   f32x4_t   vecIdx = {0.0f, 1.0f, 2.0f, 3.0f};
+   f32x4_t   vone   = vdupq_n_f32(1.0f);
+
+   blkCnt = (int32_t)blockSize;
+
+   do {
+      mve_pred16_t p0 = vctp32q((blkCnt);
+      f32x4_t vu = vsubq_f32(vmulq_n_f32(vecIdx, k), vone);
+      f32x4_t vw = vsubq_f32(vone, vmulq_f32(vu, vu));
+      vstrwq_p_f32(pDst, vw, p0);
+
+      pDst += 4;
+      vecIdx = vaddq_n_f32(vecIdx, 4.0f);
+      blkCnt -= 4;
+   } while (blkCnt > 0);
+#else
    float32_t w;
 
    for(uint32_t i=0;i<blockSize;i++)
@@ -84,6 +103,7 @@ ARM_DSP_ATTRIBUTE void arm_welch_f32(
      w = 1.0f - w * w;
      pDst[i] = w;
    }
+#endif /* defined(ARM_MATH_MVEF) && !defined(ARM_MATH_AUTOVECTORIZE) */
 }
 
 /**
