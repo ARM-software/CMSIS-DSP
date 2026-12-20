@@ -256,7 +256,7 @@ ARM_DSP_ATTRIBUTE void arm_biquad_cascade_df1_f32(
         if (sample)
         {
             /* save previous X, Y for modulo 1 length case */
-            lastX = X3;
+            lastX = Xn1;
             lastY = Yn1;
 
             coeffs = vld1q(&pCoeffs[16]);
