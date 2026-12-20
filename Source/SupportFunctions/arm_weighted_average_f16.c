@@ -91,8 +91,8 @@ ARM_DSP_ATTRIBUTE float16_t arm_weighted_average_f16(const float16_t *in,const f
         inV = vld1q(pIn);
         wV = vld1q(pW);
 
-        pIn += 4;
-        pW += 4;
+        pIn += 8;
+        pW += 8;
 
         accum1V = vfmaq(accum1V, inV, wV);
         accum2V = vaddq(accum2V, wV);
