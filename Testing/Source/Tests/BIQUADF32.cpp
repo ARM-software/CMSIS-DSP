@@ -81,7 +81,31 @@ a double precision computation.
            ASSERT_SNR(output,ref,(float32_t)SNR_THRESHOLD);
 
            ASSERT_REL_ERROR(output,ref,REL_ERROR);
-  
+
+           /*
+           Process the same input with a single-sample block in the middle.
+           This checks that the state update for a one-sample tail preserves
+           the previous input sample.
+           */
+           memset(statep,0,3*4*sizeof(float32_t));
+
+#if defined(ARM_MATH_MVEF) && !defined(ARM_MATH_AUTOVECTORIZE)
+           arm_biquad_cascade_df1_mve_init_f32(&this->Sdf1,3,coefsp,coefsmodp,statep);
+#else
+           arm_biquad_cascade_df1_init_f32(&this->Sdf1,3,coefsp,statep);
+#endif
+
+           inputp = inputs.ptr();
+           outp = output.ptr();
+           arm_biquad_cascade_df1_f32(&this->Sdf1,inputp,outp,blockSize);
+           arm_biquad_cascade_df1_f32(&this->Sdf1,inputp + blockSize,outp + blockSize,1U);
+           arm_biquad_cascade_df1_f32(&this->Sdf1,inputp + blockSize + 1U,outp + blockSize + 1U,blockSize - 1U);
+
+           ASSERT_EMPTY_TAIL(output);
+
+           ASSERT_SNR(output,ref,(float32_t)SNR_THRESHOLD);
+
+           ASSERT_REL_ERROR(output,ref,REL_ERROR);
 
     } 
 
