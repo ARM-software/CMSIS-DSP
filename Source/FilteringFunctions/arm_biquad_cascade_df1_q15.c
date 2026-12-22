@@ -60,6 +60,74 @@
 
 #if defined(ARM_MATH_MVEI) && !defined(ARM_MATH_AUTOVECTORIZE)
 
+static void arm_biquad_cascade_df1_q15_scalar(
+  const arm_biquad_casd_df1_inst_q15 * S,
+  const q15_t * pSrc,
+        q15_t * pDst,
+        uint32_t blockSize)
+{
+    const q15_t *pIn = pSrc;                             /* Source pointer */
+        q15_t *pOut = pDst;                            /* Destination pointer */
+        q15_t *pState = S->pState;                     /* pState pointer */
+  const q15_t *pCoeffs = S->pCoeffs;                   /* Coefficient pointer */
+    int32_t shift = (15 - (int32_t) S->postShift);     /* Post shift */
+        q63_t acc;                                     /* Accumulator */
+        q15_t b0, b1, b2, a1, a2;                      /* Filter coefficients */
+        q15_t Xn1, Xn2, Yn1, Yn2;                      /* Filter pState variables */
+        q15_t Xn;                                      /* Temporary input */
+        uint32_t sample, stage = (uint32_t) S->numStages; /* Loop counters */
+
+  do
+  {
+    /* Reading the coefficients */
+    b0 = *pCoeffs++;
+    pCoeffs++;
+    b1 = *pCoeffs++;
+    b2 = *pCoeffs++;
+    a1 = *pCoeffs++;
+    a2 = *pCoeffs++;
+
+    /* Reading the pState values */
+    Xn1 = pState[0];
+    Xn2 = pState[1];
+    Yn1 = pState[2];
+    Yn2 = pState[3];
+
+    sample = blockSize;
+    while (sample > 0U)
+    {
+      Xn = *pIn++;
+
+      /* acc = b0 * x[n] + b1 * x[n-1] + b2 * x[n-2] + a1 * y[n-1] + a2 * y[n-2] */
+      acc = (q31_t) b0 * Xn;
+      acc += (q31_t) b1 * Xn1;
+      acc += (q31_t) b2 * Xn2;
+      acc += (q31_t) a1 * Yn1;
+      acc += (q31_t) a2 * Yn2;
+
+      /* The result is converted to 1.15 with saturation. */
+      acc = __SSAT((acc >> shift), 16);
+
+      Xn2 = Xn1;
+      Xn1 = Xn;
+      Yn2 = Yn1;
+      Yn1 = (q15_t) acc;
+
+      *pOut++ = (q15_t) acc;
+
+      sample--;
+    }
+
+    *pState++ = Xn1;
+    *pState++ = Xn2;
+    *pState++ = Yn1;
+    *pState++ = Yn2;
+
+    pIn = pDst;
+    pOut = pDst;
+  } while (--stage);
+}
+
 ARM_DSP_ATTRIBUTE void arm_biquad_cascade_df1_q15(
   const arm_biquad_casd_df1_inst_q15 * S,
   const q15_t * pSrc,
@@ -77,6 +145,16 @@ ARM_DSP_ATTRIBUTE void arm_biquad_cascade_df1_q15(
     int64_t         acc;
     const q15_t     *pCoeffs = S->pCoeffs;       /*  coeff pointer initialization  */
     q31_t           out, out1;
+
+    /*
+     * The MVE path processes blocks in 4-sample groups and its loop count
+     * (blockSize - 4) would underflow for smaller blocks.
+     */
+    if (blockSize < 4U)
+    {
+        arm_biquad_cascade_df1_q15_scalar(S, pSrc, pDst, blockSize);
+        return;
+    }
 
     shift = (15 - postShift) - 32;
 

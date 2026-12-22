@@ -76,6 +76,38 @@ static void checkInnerTail(q31_t *b)
            ASSERT_SNR(output,ref,(q31_t)SNR_THRESHOLD);
 
            ASSERT_NEAR_EQ(output,ref,ABS_ERROR_Q31);
+
+           /* Repeat with varying block sizes including sizes below the
+              MVE vector width, to check state handling across such calls. */
+           arm_biquad_cascade_df1_init_q31(&this->S,3,coefsp,statep,2);
+           inputp = inputs.ptr();
+           outp = output.ptr();
+
+           {
+             const int total = 2 * blockSize;
+             int k = 0;
+             int delta = 1;
+
+             while (k < total)
+             {
+               int d = delta;
+               if (k + d > total)
+                 d = total - k;
+
+               arm_biquad_cascade_df1_q31(&this->S,inputp,outp,d);
+               outp += d;
+               inputp += d;
+               k += d;
+
+               delta = (delta >= 8) ? 1 : delta + 1;
+             }
+           }
+
+           ASSERT_EMPTY_TAIL(output);
+
+           ASSERT_SNR(output,ref,(q31_t)SNR_THRESHOLD);
+
+           ASSERT_NEAR_EQ(output,ref,ABS_ERROR_Q31);
   
 
     } 
