@@ -57,7 +57,8 @@ ARM_DSP_ATTRIBUTE void arm_sin_cos_q31(
 {
   q31_t fract;                                     /* Temporary input, output variables */
   uint16_t indexS, indexC;                         /* Index variable */
-  q31_t f1, f2, d1, d2;                            /* Two nearest output values */
+  q31_t f1, f2;
+  q63_t d1, d2;                            /* Two nearest output values */
   q31_t Dn, Df;
   q63_t temp;
 
@@ -71,8 +72,8 @@ ARM_DSP_ATTRIBUTE void arm_sin_cos_q31(
   /* Read two nearest values of input value from the cos & sin tables */
   f1 =  sinTable_q31[indexC  ];
   f2 =  sinTable_q31[indexC+1];
-  d1 = -sinTable_q31[indexS  ];
-  d2 = -sinTable_q31[indexS+1];
+  d1 = -(q63_t)sinTable_q31[indexS  ];
+  d2 = -(q63_t)sinTable_q31[indexS+1];
 
   Dn = 0x1921FB5; /* delta between the two points (fixed), in this case 2*pi/FAST_MATH_TABLE_SIZE */
   Df = f2 - f1;   /* delta between the values of the functions */
@@ -91,8 +92,8 @@ ARM_DSP_ATTRIBUTE void arm_sin_cos_q31(
   /* Read two nearest values of input value from the cos & sin tables */
   f1 = sinTable_q31[indexS ];
   f2 = sinTable_q31[indexS+1];
-  d1 = sinTable_q31[indexC ];
-  d2 = sinTable_q31[indexC+1];
+  d1 = (q63_t)sinTable_q31[indexC ];
+  d2 = (q63_t)sinTable_q31[indexC+1];
 
   Df = f2 - f1; // delta between the values of the functions
   temp = Dn * ((q63_t)d1 + d2);
