@@ -152,7 +152,7 @@ ARM_DSP_ATTRIBUTE void arm_svm_polynomial_predict_f32(
         /*
          * Sum the partial parts
          */
-        f32x4_t         vtmp = vuninitializedq_f32();
+        f32x4_t         vtmp = vdupq_n_f32(0.0f);
         vtmp = vsetq_lane(vecAddAcrossF32Mve(acc0), vtmp, 0);
         vtmp = vsetq_lane(vecAddAcrossF32Mve(acc1), vtmp, 1);
         vtmp = vsetq_lane(vecAddAcrossF32Mve(acc2), vtmp, 2);
@@ -229,11 +229,11 @@ ARM_DSP_ATTRIBUTE void arm_svm_polynomial_predict_f32(
         /*
          * Sum the partial parts
          */
-        f32x4_t         vtmp = vuninitializedq_f32();
+        f32x4_t         vtmp = vdupq_n_f32(0.0f);
         vtmp = vsetq_lane(vecAddAcrossF32Mve(acc0), vtmp, 0);
         vtmp = vsetq_lane(vecAddAcrossF32Mve(acc1), vtmp, 1);
 
-        vSum = vfmaq_m_f32(vSum, vld1q(pDualCoef),
+        vSum = vfmaq_m_f32(vSum, vldrwq_z_f32(pDualCoef, vctp32q(2)),
                              arm_vec_exponent_f32
                              (vaddq_n_f32(vmulq_n_f32(vtmp, S->gamma), S->coef0), S->degree), 
                              vctp32q(2));
@@ -290,9 +290,9 @@ ARM_DSP_ATTRIBUTE void arm_svm_polynomial_predict_f32(
         /*
          * Sum the partial parts
          */
-        f32x4_t         vtmp = vuninitializedq_f32();
+        f32x4_t         vtmp = vdupq_n_f32(0.0f);
         vtmp = vsetq_lane(vecAddAcrossF32Mve(acc0), vtmp, 0);
-        vSum = vfmaq_m_f32(vSum, vld1q(pDualCoef),
+        vSum = vfmaq_m_f32(vSum, vldrwq_z_f32(pDualCoef, vctp32q(1)),
                              arm_vec_exponent_f32
                              (vaddq_n_f32(vmulq_n_f32(vtmp, S->gamma), S->coef0), S->degree), 
                              vctp32q(1));
