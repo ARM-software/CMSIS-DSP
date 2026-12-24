@@ -62,6 +62,10 @@
  @par
   	               In this filter, filter coefficients are updated for each sample and the
                    updation of filter coefficients are saturted.
+ @par
+                   The energy of the input samples in the filter is accumulated in 17.15 format, so
+                   that it does not saturate when it is greater than 1. The input does not need to
+                   be scaled down according to the number of taps.
  */
 
 ARM_DSP_ATTRIBUTE void arm_lms_norm_q15(
@@ -80,7 +84,9 @@ ARM_DSP_ATTRIBUTE void arm_lms_norm_q15(
         uint32_t numTaps = S->numTaps;                 /* Number of filter coefficients in the filter */
         uint32_t tapCnt, blkCnt;                       /* Loop counters */
         q63_t acc;                                     /* Accumulator */
-        q31_t energy;                                  /* Energy of the input */
+        q31_t energy;                                  /* Energy of the input in 17.15 format */
+        q31_t normEnergy;                              /* Energy scaled to 1.15 format */
+        uint32_t energyShift;                          /* Right shift applied to the energy to get normEnergy */
         q15_t e = 0, d = 0;                            /* Error, reference data sample */
         q15_t w = 0, in;                               /* Weight factor and state */
         q15_t x0;                                      /* Temporary variable to hold input sample */
@@ -97,6 +103,25 @@ ARM_DSP_ATTRIBUTE void arm_lms_norm_q15(
   /* S->pState points to buffer which contains previous frame (numTaps - 1) samples */
   /* pStateCurnt points to the location where the new input data should be written */
   pStateCurnt = &(S->pState[(numTaps - 1U)]);
+
+  /* The instance can only save an energy lower than 1. When the saved value is saturated,
+     compute the energy again from the numTaps samples used for the previous output. */
+  if (energy == 0x7FFF)
+  {
+    energy = (((q31_t) x0 * (x0)) >> 15);
+
+    px = pState;
+    tapCnt = (numTaps - 1U);
+
+    while (tapCnt > 0U)
+    {
+      energy += (((q31_t) (*px) * (*px)) >> 15);
+      px++;
+
+      /* Decrement loop counter */
+      tapCnt--;
+    }
+  }
 
   /* initialise loop count */
   blkCnt = blockSize;
@@ -118,7 +143,6 @@ ARM_DSP_ATTRIBUTE void arm_lms_norm_q15(
     /* Update the energy calculation */
     energy -= (((q31_t) x0 * (x0)) >> 15);
     energy += (((q31_t) in * (in)) >> 15);
-    energy = (q15_t) __SSAT(energy, 16);
 
     /* Set the accumulator to zero */
     acc = 0;
@@ -178,14 +202,24 @@ ARM_DSP_ATTRIBUTE void arm_lms_norm_q15(
     e = d - (q15_t) acc;
     *pErr++ = e;
 
+    /* Scale the energy to 1.15 format when it is greater than 1 */
+    normEnergy = energy + DELTA_Q15;
+    energyShift = 0U;
+
+    if (normEnergy > 0x7FFF)
+    {
+      energyShift = 17U - __CLZ((uint32_t) normEnergy);
+      normEnergy >>= energyShift;
+    }
+
     /* Calculation of 1/energy */
-    postShift = arm_recip_q15((q15_t) energy + DELTA_Q15, &oneByEnergy, S->recipTable);
+    postShift = arm_recip_q15((q15_t) normEnergy, &oneByEnergy, S->recipTable);
 
     /* Calculation of e * mu value */
     errorXmu = (q15_t) (((q31_t) e * mu) >> 15);
 
     /* Calculation of (e * mu) * (1/energy) value */
-    acc = (((q31_t) errorXmu * oneByEnergy) >> (15 - postShift));
+    acc = (((q31_t) errorXmu * oneByEnergy) >> (15 - postShift + (int32_t) energyShift));
 
     /* Weighting factor for the normalized version */
     w = (q15_t) __SSAT((q31_t) acc, 16);
@@ -250,7 +284,7 @@ ARM_DSP_ATTRIBUTE void arm_lms_norm_q15(
   }
 
   /* Save energy and x0 values for the next frame */
-  S->energy = (q15_t) energy;
+  S->energy = (q15_t) __SSAT(energy, 16);
   S->x0 = x0;
 
   /* Processing is complete.
