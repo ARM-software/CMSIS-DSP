@@ -3,14 +3,15 @@
  * Title:        arm_power_q31.c
  * Description:  Sum of the squares of the elements of a Q31 vector
  *
- * $Date:        23 April 2021
- * $Revision:    V1.9.0
+ * $Date:        2 December 2026
+ * $Revision:    V1.9.1
  *
  * Target Processor: Cortex-M and Cortex-A cores
  * -------------------------------------------------------------------- */
 
 /*
  * Copyright (C) 2010-2021 ARM Limited or its affiliates. All rights reserved.
+ * Copyright (C) 2026 Arm Technology (China) Co., Ltd. All rights reserved.
  *
  * SPDX-License-Identifier: Apache-2.0
  *
@@ -62,40 +63,23 @@ ARM_DSP_ATTRIBUTE void arm_power_q31(
         uint32_t blockSize,
         q63_t * pResult)
 {
-    uint32_t     blkCnt;           /* loop counters */
-    q31x4_t     vecSrc;
-    q63_t       sum = 0LL;
-    q31_t       in;
+    int32_t blkCnt;           /* loop counters */
+    q31x4_t vecSrc;
+    q63_t   sum = 0LL;
 
     /* Compute 4 outputs at a time */
-    blkCnt = blockSize >> 2U;
-    while (blkCnt > 0U)
-    {
-        vecSrc = vldrwq_s32(pSrc);
+    blkCnt = (int32_t)blockSize;
+    do {
+        mve_pred16_t p0 = vctp32q(blkCnt);
+        vecSrc = vldrwq_z_s32(pSrc, p0);
         /*
          * sum lanes
          */
-        sum = vrmlaldavhaq(sum, vecSrc, vecSrc);
+        sum = vrmlaldavhaq_p_s32(sum, vecSrc, vecSrc, p0);
 
-        blkCnt --;
+        blkCnt -= 4;
         pSrc += 4;
-    }
-
-    /*
-     * tail
-     */
-    blkCnt = blockSize & 0x3;
-    while (blkCnt > 0U)
-    {
-       /* C = A[0] * A[0] + A[1] * A[1] + ... + A[blockSize-1] * A[blockSize-1] */
-
-       /* Compute Power and store result in a temporary variable, sum. */
-       in = *pSrc++;
-       sum += ((q63_t) in * in) >> 8;
-
-       /* Decrement loop counter */
-       blkCnt--;
-    }
+    } while (blkCnt > 0);
 
     *pResult = asrl(sum, 6);
 }
