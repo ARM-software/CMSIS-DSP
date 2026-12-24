@@ -11,6 +11,11 @@
 
 #define ABS_32x64_ERROR_Q31 ((q31_t)25)
 
+/* Lattice configuration */
+#define LATTICE_STAGES 5
+#define LATTICE_BLOCKS 4
+#define LATTICE_BLOCKSIZE 16
+
 static void checkInnerTail(q31_t *b)
 {
     ASSERT_TRUE(b[0] == 0);
@@ -159,6 +164,40 @@ static void checkInnerTail(q31_t *b)
     }
 
  
+    void BIQUADQ31::test_iir_lattice()
+    {
+        /* Reflection coefficients are time reversed, there are LATTICE_STAGES+1 ladder ones */
+        q31_t kCoefs[LATTICE_STAGES] = {0x20000000, -0x18000000, 0x10000000, -0x0C000000, 0x08000000};
+        q31_t vCoefs[LATTICE_STAGES + 1] = {0x04000000, 0x08000000, -0x06000000, 0x0A000000, 0x03000000, 0x07000000};
+
+        const q31_t *inputp = inputs.ptr();
+        q31_t *outp = output.ptr();
+        q31_t *statep = state.ptr();
+        arm_iir_lattice_instance_q31 lattice;
+
+        /* The output must not depend on how the samples are split into blocks.
+           Filter all the samples with one call, then with LATTICE_BLOCKS calls. */
+        arm_iir_lattice_init_q31(&lattice,LATTICE_STAGES,kCoefs,vCoefs,statep,LATTICE_BLOCKS * LATTICE_BLOCKSIZE);
+        arm_iir_lattice_q31(&lattice,inputp,outp,LATTICE_BLOCKS * LATTICE_BLOCKSIZE);
+
+        outp += LATTICE_BLOCKS * LATTICE_BLOCKSIZE;
+        arm_iir_lattice_init_q31(&lattice,LATTICE_STAGES,kCoefs,vCoefs,statep,LATTICE_BLOCKSIZE);
+        for(int i=0; i < LATTICE_BLOCKS; i++)
+        {
+           arm_iir_lattice_q31(&lattice,inputp,outp,LATTICE_BLOCKSIZE);
+           inputp += LATTICE_BLOCKSIZE;
+           outp += LATTICE_BLOCKSIZE;
+        }
+
+        ASSERT_EMPTY_TAIL(output);
+
+        outp = output.ptr();
+        for(int i=0; i < LATTICE_BLOCKS * LATTICE_BLOCKSIZE; i++)
+        {
+           ASSERT_EQ(outp[i],outp[i + LATTICE_BLOCKS * LATTICE_BLOCKSIZE]);
+        }
+    }
+
     void BIQUADQ31::setUp(Testing::testID_t id,std::vector<Testing::param_t>& params,Client::PatternMgr *mgr)
     {
       
@@ -177,6 +216,12 @@ static void checkInnerTail(q31_t *b)
         case BIQUADQ31::TEST_BIQUAD_CASCADE_DF1_32X64_2:
           state64.create(32,BIQUADQ31::STATE_Q64_ID,mgr);
         break;
+
+        case BIQUADQ31::TEST_IIR_LATTICE_3:
+          inputs.reload(BIQUADQ31::BIQUADINPUTS_Q31_ID,mgr);
+          output.create(2 * LATTICE_BLOCKS * LATTICE_BLOCKSIZE,BIQUADQ31::OUT_Q31_ID,mgr);
+          state.create(LATTICE_STAGES + LATTICE_BLOCKS * LATTICE_BLOCKSIZE,BIQUADQ31::OUT_Q31_ID,mgr);
+        return;
 
        }
       
