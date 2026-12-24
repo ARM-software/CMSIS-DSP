@@ -178,8 +178,9 @@ ARM_DSP_ATTRIBUTE arm_status arm_mat_mult_fast_q15(
 #endif /* #ifdef ARM_MATH_MATRIX_CHECK */
 
   {
-    /* Matrix transpose */
-    do
+    /* Matrix transpose. If pSrcB has no rows (an empty inner dimension),
+       skip the body instead of running it once and reading from empty B. */
+    while (row > 0U)
     {
       /* The pointer px is set to starting address of column being processed */
       px = pSrcBT + i;
@@ -282,7 +283,7 @@ ARM_DSP_ATTRIBUTE arm_status arm_mat_mult_fast_q15(
       /* Decrement row loop counter */
       row--;
 
-    } while (row > 0U);
+    }
 
     /* Reset variables for usage in following multiplication process */
     row = numRowsA;

@@ -118,6 +118,12 @@ ARM_DSP_ATTRIBUTE arm_status arm_mat_add_f32(
      * Total number of samples in the input matrix
      */
     numSamples = (uint32_t) pSrcA->numRows * pSrcA->numCols;
+    /* Skip empty matrices; the do-while loop below would unconditionally
+       load one vector from the empty source buffers. */
+    if (numSamples == 0U)
+    {
+      return (ARM_MATH_SUCCESS);
+    }
 
     blkCnt = (int32_t) numSamples;
     do

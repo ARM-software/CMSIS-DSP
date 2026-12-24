@@ -128,6 +128,14 @@ ARM_DSP_ATTRIBUTE arm_status arm_mat_cmplx_trans_f16(
 #endif /*      #ifdef ARM_MATH_MATRIX_CHECK    */
 
   {
+    /* An empty matrix has nothing to transpose; the do-while row loop
+       below would otherwise run once when numRows is zero and access
+       empty buffers. */
+    if ((nRows == 0U) || (nColumns == 0U))
+    {
+      return (ARM_MATH_SUCCESS);
+    }
+
     /* Matrix transpose by exchanging the rows with columns */
     /* row loop     */
     do
