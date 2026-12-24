@@ -3,14 +3,15 @@
  * Title:        arm_svm_linear_predict_f32.c
  * Description:  SVM Linear Classifier
  *
- * $Date:        23 April 2021
- * $Revision:    V1.9.0
+ * $Date:        2 December 2026
+ * $Revision:    V1.9.1
  *
  * Target Processor: Cortex-M and Cortex-A cores
  * -------------------------------------------------------------------- */
 
 /*
  * Copyright (C) 2010-2021 ARM Limited or its affiliates. All rights reserved.
+ * Copyright (C) 2026 Arm Technology (China) Co., Ltd. All rights reserved.
  *
  * SPDX-License-Identifier: Apache-2.0
  *
