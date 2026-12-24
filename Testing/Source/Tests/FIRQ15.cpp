@@ -6,6 +6,12 @@
 
 #define ABS_ERROR_Q15 ((q15_t)2)
 
+/* Normalized LMS configuration */
+#define NLMS_TAPS 8
+#define NLMS_BLOCKSIZE 32
+#define NLMS_BLOCKS 64
+#define ABS_ERROR_NLMS_Q15 ((q15_t)64)
+
 #if defined(ARM_MATH_MVEI) && !defined(ARM_MATH_AUTOVECTORIZE)
 static __ALIGNED(8) q15_t coeffArray[32];
 #endif 
@@ -125,6 +131,61 @@ static void checkInnerTail(q15_t *b)
     } 
 
  
+    /*
+
+    Identify a known filter with the normalized LMS.
+    With the input used by this test, the energy in the filter is greater than 1
+    and the filter must still converge.
+
+    */
+    void FIRQ15::test_lms_norm_q15()
+    {
+        /* The filter to identify. The sum of the absolute values is lower than 1 */
+        const q15_t h[NLMS_TAPS] = {0x1000, -0x0800, 0x0C00, 0x0400, -0x1400, 0x0800, 0x0200, -0x0600};
+        q15_t nlmsCoefs[NLMS_TAPS];
+        q15_t in[NLMS_BLOCKSIZE];
+        q15_t desired[NLMS_BLOCKSIZE];
+        q15_t err[NLMS_BLOCKSIZE];
+        q15_t history[NLMS_TAPS];
+        q15_t *outp = output.ptr();
+        arm_lms_norm_instance_q15 nlms;
+        uint32_t seed = 1;
+
+        memset(nlmsCoefs,0,sizeof(nlmsCoefs));
+        memset(history,0,sizeof(history));
+
+        arm_lms_norm_init_q15(&nlms,NLMS_TAPS,nlmsCoefs,state.ptr(),0x4000,NLMS_BLOCKSIZE,0);
+
+        for(int block=0; block < NLMS_BLOCKS; block++)
+        {
+            for(int i=0; i < NLMS_BLOCKSIZE; i++)
+            {
+                q63_t acc = 0;
+
+                /* White noise with an amplitude of 0.75 */
+                seed = seed * 1664525U + 1013904223U;
+                in[i] = (q15_t)(((q31_t)(q15_t)(seed >> 16) * 0x6000) >> 15);
+
+                memmove(history + 1,history,sizeof(history) - sizeof(q15_t));
+                history[0] = in[i];
+                for(int k=0; k < NLMS_TAPS; k++)
+                {
+                    acc += (q31_t)h[k] * history[k];
+                }
+                desired[i] = (q15_t)(acc >> 15);
+            }
+
+            arm_lms_norm_q15(&nlms,in,desired,outp,err,NLMS_BLOCKSIZE);
+            checkInnerTail(outp + NLMS_BLOCKSIZE);
+        }
+
+        /* The coefficients are stored in time reversed order */
+        for(int k=0; k < NLMS_TAPS; k++)
+        {
+            ASSERT_NEAR_EQ(nlmsCoefs[NLMS_TAPS - 1 - k],h[k],ABS_ERROR_NLMS_Q15);
+        }
+    }
+
     void FIRQ15::setUp(Testing::testID_t id,std::vector<Testing::param_t>& params,Client::PatternMgr *mgr)
     {
       
@@ -134,6 +195,11 @@ static void checkInnerTail(q15_t *b)
         case FIRQ15::TEST_FIR_Q15_1:
           
         break;
+
+        case FIRQ15::TEST_LMS_NORM_Q15_2:
+          output.create(NLMS_BLOCKSIZE,FIRQ15::OUT_Q15_ID,mgr);
+          state.create(NLMS_TAPS + NLMS_BLOCKSIZE - 1,FIRQ15::OUT_Q15_ID,mgr);
+        return;
 
        }
       
