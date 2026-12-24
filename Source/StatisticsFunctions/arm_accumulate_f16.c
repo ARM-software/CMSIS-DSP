@@ -3,14 +3,15 @@
  * Title:        arm_accumulate_f16.c
  * Description:  accumulation value of a floating-point vector
  *
- * $Date:        14 July 2022
- * $Revision:    V1.0.0
+ * $Date:        2 December 2026
+ * $Revision:    V1.0.1
  *
  * Target Processor: Cortex-M and Cortex-A cores
  * -------------------------------------------------------------------- */
 
 /*
  * Copyright (C) 2010-2021 ARM Limited or its affiliates. All rights reserved.
+ * Copyright (C) 2026 Arm Technology (China) Co., Ltd. All rights reserved.
  *
  * SPDX-License-Identifier: Apache-2.0
  *
