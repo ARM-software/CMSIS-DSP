@@ -61,6 +61,9 @@ Comparison for Cholesky
 #define REL_ERROR_LDLT_SPDO (1e-5)
 #define ABS_ERROR_LDLT_SDPO (2e-1)
 
+/* Number of rows checked after the LDLT output */
+#define LDLT_GUARD_ROWS 3
+
 /* Upper bound of maximum matrix dimension used by Python */
 #define MAXMATRIXDIM 40
 
@@ -821,9 +824,21 @@ void UnaryTestsF32::test_mat_inverse_f32()
           memset(outpp,0,rows*sizeof(uint16_t));
           memset(outdp,0,columns*rows*sizeof(float32_t));
 
+          /* The elements following the output must not be modified */
+          for(int k=0; k < LDLT_GUARD_ROWS*columns; k++)
+          {
+            outllp[rows*columns + k] = 1.0f;
+          }
+
           status=arm_mat_ldlt_f32(&this->in1,&this->outll,&this->outd,(uint16_t*)outpp);
           ASSERT_TRUE(status==ARM_MATH_SUCCESS);
  
+
+          for(int k=0; k < LDLT_GUARD_ROWS*columns; k++)
+          {
+            ASSERT_TRUE(outllp[rows*columns + k] == 1.0f);
+            outllp[rows*columns + k] = 0.0f;
+          }
 
           compute_ldlt_error(rows,outpp);
 
@@ -980,7 +995,7 @@ void UnaryTestsF32::test_mat_inverse_f32()
             input1.reload(UnaryTestsF32::INPUTSCHOLESKY1_DPO_F32_ID,mgr);
             dims.reload(UnaryTestsF32::DIMSCHOLESKY1_DPO_S16_ID,mgr);
 
-            outputll.create(input1.nbSamples(),UnaryTestsF32::LL_F32_ID,mgr);
+            outputll.create(input1.nbSamples() + LDLT_GUARD_ROWS*MAXMATRIXDIM,UnaryTestsF32::LL_F32_ID,mgr);
             outputd.create(input1.nbSamples(),UnaryTestsF32::D_F32_ID,mgr);
             outputp.create(input1.nbSamples(),UnaryTestsF32::PERM_S16_ID,mgr);
 
@@ -1003,7 +1018,7 @@ void UnaryTestsF32::test_mat_inverse_f32()
             input1.reload(UnaryTestsF32::INPUTSCHOLESKY1_SDPO_F32_ID,mgr);
             dims.reload(UnaryTestsF32::DIMSCHOLESKY1_SDPO_S16_ID,mgr);
            
-            outputll.create(input1.nbSamples(),UnaryTestsF32::LL_F32_ID,mgr);
+            outputll.create(input1.nbSamples() + LDLT_GUARD_ROWS*MAXMATRIXDIM,UnaryTestsF32::LL_F32_ID,mgr);
             outputd.create(input1.nbSamples(),UnaryTestsF32::D_F32_ID,mgr);
             outputp.create(input1.nbSamples(),UnaryTestsF32::PERM_S16_ID,mgr);
 

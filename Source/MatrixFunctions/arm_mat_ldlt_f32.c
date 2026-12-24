@@ -153,7 +153,7 @@ ARM_DSP_ATTRIBUTE arm_status arm_mat_ldlt_f32(
         vecOffs = (int32x4_t)vidupq_u32((uint32_t)0, 1);
         vecOffs = vmulq_n_s32(vecOffs,n);
 
-        for(w=k+1; w<n; w+=4)
+        for(w=k+1; w<n-3; w+=4)
         {
           int cnt = n - k - 1;
 
