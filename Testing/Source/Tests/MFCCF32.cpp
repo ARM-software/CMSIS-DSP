@@ -15,6 +15,8 @@ a double precision computation.
 #define REL_ERROR (1.2e-3)
 #define ABS_ERROR (1.0e-5)
 
+#define NYQUIST_FFT_LEN 256
+
 
     void MFCCF32::test_mfcc_f32()
     {
@@ -41,6 +43,41 @@ a double precision computation.
     } 
 
    
+    void MFCCF32::test_mfcc_nyquist_f32()
+    {
+        /* One MEL filter and one output : the log of the magnitude of the last bin */
+        const uint32_t filterPos[1] = {NYQUIST_FFT_LEN / 2};
+        const uint32_t filterLen[1] = {1};
+        const float32_t one[1] = {1.0f};
+        float32_t *tmpinp=tmpin.ptr(); 
+        float32_t *tmpp=tmp.ptr();
+        float32_t *outp=output.ptr();
+        float32_t *windowp=window.ptr();
+
+        /* Tone at the Nyquist frequency. All its energy is in the last bin */
+        for(int i=0; i < NYQUIST_FFT_LEN; i++)
+        {
+            windowp[i] = 1.0f;
+            tmpinp[i] = ((i & 1) != 0) ? -0.5f : 0.5f;
+        }
+
+        ASSERT_TRUE(arm_mfcc_init_f32(&mfcc,NYQUIST_FFT_LEN,1,1,one,
+                    filterPos,filterLen,one,windowp) == ARM_MATH_SUCCESS);
+
+        #if defined(ARM_MATH_NEON)
+        arm_mfcc_f32(&mfcc,tmpinp,outp,tmpp,tmp2.ptr());
+        #else
+        arm_mfcc_f32(&mfcc,tmpinp,outp,tmpp);
+        #endif
+
+        /* tmp has the size given in the documentation */
+        ASSERT_EMPTY_TAIL(tmp);
+        ASSERT_EMPTY_TAIL(output);
+
+        /* log(0.5 * NYQUIST_FFT_LEN) */
+        ASSERT_NEAR_EQ(outp[0],(float32_t)4.852030f,(float32_t)1.0e-5f);
+    }
+
     void MFCCF32::setUp(Testing::testID_t id,std::vector<Testing::param_t>& params,Client::PatternMgr *mgr)
     {
       
@@ -51,6 +88,18 @@ a double precision computation.
        
        switch(id)
        {
+        case MFCCF32::TEST_MFCC_NYQUIST_F32_7:
+#if defined(ARM_MFCC_USE_CFFT)
+            tmp.create(2*NYQUIST_FFT_LEN,MFCCF32::TMP_MFCC_F32_ID,mgr);
+#else
+            tmp.create(NYQUIST_FFT_LEN,MFCCF32::TMP_MFCC_F32_ID,mgr);
+#endif
+            tmp2.create(NYQUIST_FFT_LEN,MFCCF32::TMP_MFCC_F32_ID,mgr);
+            tmpin.create(NYQUIST_FFT_LEN,MFCCF32::TMPIN_MFCC_F32_ID,mgr);
+            window.create(NYQUIST_FFT_LEN,MFCCF32::TMPIN_MFCC_F32_ID,mgr);
+            output.create(1,MFCCF32::OUTPUT_MFCC_F32_ID,mgr);
+        return;
+
         case MFCCF32::TEST_MFCC_F32_1:
         {  
             nb = 256;
