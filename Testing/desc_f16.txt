@@ -951,6 +951,7 @@ group Root {
                  mfcc_sine_256_f16:test_mfcc_f16
                  mfcc_sine_512_f16:test_mfcc_f16
                  mfcc_sine_1024_f16:test_mfcc_f16
+                 mfcc_nyquist_f16:test_mfcc_nyquist_f16
               }
 
             }

@@ -3955,6 +3955,7 @@ group Root {
                  mfcc_sine_256_f32:test_mfcc_f32
                  mfcc_sine_512_f32:test_mfcc_f32
                  mfcc_sine_1024_f32:test_mfcc_f32
+                 mfcc_nyquist_f32:test_mfcc_nyquist_f32
               }
 
             }

@@ -18,6 +18,7 @@ class MFCCF32:public Client::Suite
             Client::LocalPattern<float32_t> tmp;
             Client::LocalPattern<float32_t> tmp2;
             Client::LocalPattern<float32_t> tmpin;
+            Client::LocalPattern<float32_t> window;
 
             // Reference patterns are not loaded when we are in dump mode
             Client::RefPattern<float32_t> ref;

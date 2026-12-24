@@ -95,6 +95,7 @@ ARM_DSP_ATTRIBUTE void arm_mfcc_f16(
   float16_t maxValue;
   uint32_t  index; 
   uint32_t i;
+  const uint32_t nyquistBin = S->fftLen >> 1;
   float16_t result;
   const float16_t *coefs=S->filterCoefs;
   arm_matrix_instance_f16 pDctMat;
@@ -114,7 +115,6 @@ ARM_DSP_ATTRIBUTE void arm_mfcc_f16(
   */
 #if defined(ARM_MATH_NEON_FLOAT16)
   arm_rfft_fast_f16(&(S->rfft),pSrc,pTmp,pTmp2,0);
-  pTmp[1]=0.0f16;
 #else
 #if defined(ARM_MFCC_USE_CFFT)
   /* some HW accelerator for CMSIS-DSP used in some boards
@@ -134,16 +134,22 @@ ARM_DSP_ATTRIBUTE void arm_mfcc_f16(
 #else
   /* Default RFFT based implementation */
   arm_rfft_fast_f16(&(S->rfft),pSrc,pTmp,0);
-  /* Unpack real values */
-  pTmp[S->fftLen]=pTmp[1];
-  pTmp[S->fftLen+1]=0.0f16;
-  pTmp[1]=0.0f;
 #endif
 #endif /* neon */
-  arm_cmplx_mag_f16(pTmp,pSrc,S->fftLen);
+
+  /* The input is real: only bins 0 to fftLen/2 are used by the MEL filters */
+#if defined(ARM_MFCC_USE_CFFT) && !defined(ARM_MATH_NEON_FLOAT16)
+  arm_cmplx_mag_f16(pTmp,pSrc,nyquistBin + 1U);
+#else
+  /* The RFFT packs the real Nyquist bin in the imaginary part of the DC bin.
+     pTmp has fftLen elements so there is no space to unpack it there. */
+  pSrc[nyquistBin] = (float16_t)fabsf((float32_t)pTmp[1]);
+  pTmp[1]=0.0f16;
+  arm_cmplx_mag_f16(pTmp,pSrc,nyquistBin);
+#endif
   if ((_Float16)maxValue != 0.0f16)
   {
-     arm_scale_f16(pSrc,maxValue,pSrc,S->fftLen);
+     arm_scale_f16(pSrc,maxValue,pSrc,nyquistBin + 1U);
   }
 
   /* Apply MEL filters */
