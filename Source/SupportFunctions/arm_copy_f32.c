@@ -3,14 +3,15 @@
  * Title:        arm_copy_f32.c
  * Description:  Copies the elements of a floating-point vector
  *
- * $Date:        23 April 2021
- * $Revision:    V1.9.0
+ * $Date:        9 December 2026
+ * $Revision:    V1.9.1
  *
  * Target Processor: Cortex-M and Cortex-A cores
  * -------------------------------------------------------------------- */
 
 /*
  * Copyright (C) 2010-2021 ARM Limited or its affiliates. All rights reserved.
+ * Copyright (C) 2026 Arm Technology (China) Co., Ltd. All rights reserved.
  *
  * SPDX-License-Identifier: Apache-2.0
  *
@@ -65,35 +66,18 @@ ARM_DSP_ATTRIBUTE void arm_copy_f32(
   float32_t * pDst,
   uint32_t blockSize)
 {
-  uint32_t blkCnt;
-  blkCnt = blockSize >> 2U;
+  int32_t blkCnt;
 
   /* Compute 4 outputs at a time */
-  while (blkCnt > 0U)
-  {
-      vstrwq_f32(pDst, vldrwq_f32(pSrc));
-      /*
-       * Decrement the blockSize loop counter
-       * Advance vector source and destination pointers
-       */
-      pSrc += 4;
-      pDst += 4;
-      blkCnt --;
-  }
+  blkCnt = (int32_t)blockSize;
+  do {
+    mve_pred16_t p0 = vctp32q(blkCnt);
+    vstrwq_p_f32(pDst, vldrwq_z_f32(pSrc, p0), p0);
 
-  blkCnt = blockSize & 3;
-
-  while (blkCnt > 0U)
-  {
-    /* C = A */
-
-    /* Copy and store result in destination buffer */
-    *pDst++ = *pSrc++;
-
-    /* Decrement loop counter */
-    blkCnt--;
-  }
-    
+    pSrc += 4;
+    pDst += 4;
+    blkCnt -= 4;
+  } while (blkCnt > 0);
 }
 
 #else

@@ -3,14 +3,15 @@
  * Title:        arm_fill_f32.c
  * Description:  Fills a constant value into a floating-point vector
  *
- * $Date:        23 April 2021
- * $Revision:    V1.9.0
+ * $Date:        9 December 2026
+ * $Revision:    V1.9.1
  *
  * Target Processor: Cortex-M and Cortex-A cores
  * -------------------------------------------------------------------- */
 
 /*
  * Copyright (C) 2010-2021 ARM Limited or its affiliates. All rights reserved.
+ * Copyright (C) 2026 Arm Technology (China) Co., Ltd. All rights reserved.
  *
  * SPDX-License-Identifier: Apache-2.0
  *
@@ -64,35 +65,17 @@ ARM_DSP_ATTRIBUTE void arm_fill_f32(
   float32_t * pDst,
   uint32_t blockSize)
 {
-  uint32_t blkCnt;
-  blkCnt = blockSize >> 2U;
+  int32_t blkCnt;
 
   /* Compute 4 outputs at a time */
-  while (blkCnt > 0U)
-  {
+  blkCnt = (int32_t)blockSize;
+  do {
+    mve_pred16_t p0 = vctp32q(blkCnt);
+    vstrwq_p_f32(pDst, vdupq_n_f32(value), p0);
 
-    vstrwq_f32(pDst,vdupq_n_f32(value));
-    /*
-     * Decrement the blockSize loop counter
-     * Advance vector source and destination pointers
-     */
     pDst += 4;
-    blkCnt --;
-  }
-
-  blkCnt = blockSize & 3;
-
-  while (blkCnt > 0U)
-  {
-    /* C = value */
-
-    /* Fill value in destination buffer */
-    *pDst++ = value;
-
-    /* Decrement loop counter */
-    blkCnt--;
-  }
-
+    blkCnt -= 4;
+  } while (blkCnt > 0);
 }
 #else
 #if defined(ARM_MATH_NEON_EXPERIMENTAL)

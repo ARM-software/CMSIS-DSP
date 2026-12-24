@@ -3,14 +3,15 @@
  * Title:        arm_weighted_average_f16.c
  * Description:  Weighted average
  *
- * $Date:        23 April 2021
- * $Revision:    V1.9.0
+ * $Date:        9 December 2026
+ * $Revision:    V1.9.1
  *
  * Target Processor: Cortex-M and Cortex-A cores
  * -------------------------------------------------------------------- */
 
 /*
  * Copyright (C) 2010-2021 ARM Limited or its affiliates. All rights reserved.
+ * Copyright (C) 2026 Arm Technology (China) Co., Ltd. All rights reserved.
  *
  * SPDX-License-Identifier: Apache-2.0
  *
@@ -71,45 +72,33 @@
 
 ARM_DSP_ATTRIBUTE float16_t arm_weighted_average_f16(const float16_t *in,const float16_t *weights, uint32_t blockSize)
 {
-    _Float16       accum1, accum2;
-    float16x8_t    accum1V, accum2V;
-    float16x8_t    inV, wV;
+    _Float16 accum1, accum2;
+    float16x8_t accum1V, accum2V;
+    float16x8_t inV, wV;
     const float16_t *pIn, *pW;
-    uint32_t        blkCnt;
-
+    int32_t blkCnt;
 
     pIn = in;
     pW = weights;
 
-
     accum1V = vdupq_n_f16(0.0f16);
     accum2V = vdupq_n_f16(0.0f16);
 
-    blkCnt = blockSize >> 3;
-    while (blkCnt > 0) 
-    {
-        inV = vld1q(pIn);
-        wV = vld1q(pW);
+    blkCnt = (int32_t)blockSize;
+    do {
+        mve_pred16_t p0 = vctp16q(blkCnt);
+        inV = vldrhq_z_f16(pIn, p0);
+        wV = vldrhq_z_f16(pW, p0);
+        accum1V = vfmaq_m(accum1V, inV, wV, p0);
+        accum2V = vaddq_m(accum2V, accum2V, wV, p0);
 
-        pIn += 4;
-        pW += 4;
-
-        accum1V = vfmaq(accum1V, inV, wV);
-        accum2V = vaddq(accum2V, wV);
-        blkCnt--;
-    }
+        pIn += 8;
+        pW += 8;
+        blkCnt -= 8;
+    } while (blkCnt > 0);
 
     accum1 = vecAddAcrossF16Mve(accum1V);
     accum2 = vecAddAcrossF16Mve(accum2V);
-
-    blkCnt = blockSize & 7;
-    while(blkCnt > 0)
-    {
-        accum1 += (_Float16)*pIn++ * (_Float16)*pW;
-        accum2 += (_Float16)*pW++;
-        blkCnt--;
-    }
-
 
     return (accum1 / accum2);
 }
