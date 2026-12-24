@@ -121,7 +121,7 @@ ARM_DSP_ATTRIBUTE void arm_var_q31(
     meanOfSquares = sumOfSquares / (q63_t) (blockSize - 1U);
 
     /* Compute square of mean */
-    squareOfMean = sum * sum / (q63_t) (blockSize * (blockSize - 1U));
+    squareOfMean = sum * sum / ((q63_t) blockSize * (blockSize - 1U));
 
     /* Compute standard deviation and then store the result to the destination */
     *pResult = asrl(meanOfSquares - squareOfMean, 15U);
@@ -205,7 +205,7 @@ ARM_DSP_ATTRIBUTE void arm_var_q31(
   meanOfSquares = (sumOfSquares / (q63_t)(blockSize - 1U));
 
   /* Compute square of mean */
-  squareOfMean = ( sum * sum / (q63_t)(blockSize * (blockSize - 1U)));
+  squareOfMean = ( sum * sum / ((q63_t) blockSize * (blockSize - 1U)));
 
   /* Compute variance and store result in destination */
   *pResult = (meanOfSquares - squareOfMean) >> 15U;

@@ -472,6 +472,8 @@ group Root {
                 Test saturation  arm_absmax_no_idx_q31:test_absmax_no_idx_q31
                 Test saturation  arm_absmax_q31:test_absmax_q31
 
+                Test large block  arm_var_q31 arm_std_q31:test_var_std_q31_large
+
               }
 
            }

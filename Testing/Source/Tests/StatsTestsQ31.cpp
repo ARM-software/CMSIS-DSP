@@ -19,6 +19,8 @@ a double precision computation.
 
 #define ABS_ERROR_Q63 ((q63_t)(1<<18))
 
+#define LARGE_BLOCK_SIZE 65538U
+
     void StatsTestsQ31::test_max_q31()
     {
         const q31_t *inp  = inputA.ptr();
@@ -340,6 +342,27 @@ a double precision computation.
   
 
   
+    void StatsTestsQ31::test_var_std_q31_large()
+    {
+        q31_t *inp = tmp.ptr();
+        q31_t result;
+
+        /* blockSize * (blockSize - 1) does not fit in 32 bits.
+           The mean is 2^-8, each sample is at 2^-3 from the mean. */
+        for (uint32_t i = 0U; i < LARGE_BLOCK_SIZE; i++)
+        {
+            inp[i] = 0x00800000 + (((i & 1U) != 0U) ? 0x10000000 : -0x10000000);
+        }
+
+        /* The variance is 2^-6 * n / (n - 1) */
+        arm_var_q31(inp,LARGE_BLOCK_SIZE,&result);
+        ASSERT_NEAR_EQ(result,(q31_t)0x02000200,(q31_t)2);
+
+        /* The standard deviation is 2^-3 * sqrt(n / (n - 1)) */
+        arm_std_q31(inp,LARGE_BLOCK_SIZE,&result);
+        ASSERT_NEAR_EQ(result,(q31_t)0x10000800,(q31_t)16);
+    }
+
     void StatsTestsQ31::setUp(Testing::testID_t id,std::vector<Testing::param_t>& paramsArgs,Client::PatternMgr *mgr)
     {
         (void)paramsArgs;
@@ -912,6 +935,12 @@ a double precision computation.
                index.create(1,StatsTestsQ31::OUT_S16_ID,mgr);
 
                refOffset = 3;
+            }
+            break;
+
+            case StatsTestsQ31::TEST_VAR_STD_Q31_LARGE_46:
+            {
+               tmp.create(LARGE_BLOCK_SIZE,StatsTestsQ31::TMP_Q31_ID,mgr);
             }
             break;
 

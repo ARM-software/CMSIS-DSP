@@ -149,7 +149,7 @@ ARM_DSP_ATTRIBUTE void arm_std_q31(
   meanOfSquares = (sumOfSquares / (q63_t)(blockSize - 1U));
 
   /* Compute square of mean */
-  squareOfMean = ( sum * sum / (q63_t)(blockSize * (blockSize - 1U)));
+  squareOfMean = ( sum * sum / ((q63_t) blockSize * (blockSize - 1U)));
 
   /* Compute standard deviation and store result in destination */
   arm_sqrt_q31((meanOfSquares - squareOfMean) >> 15U, pResult);

@@ -19,7 +19,7 @@ using namespace std;
 #if defined(ARM_MATH_NEON)
 #define MEMSIZE 80000000
 #else
-#define MEMSIZE 230000
+#define MEMSIZE 300000
 #endif
 #endif
 #endif
