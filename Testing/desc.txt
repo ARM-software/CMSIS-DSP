@@ -3315,10 +3315,23 @@ group Root {
 
                 Pattern FIRREFS_F32_ID : FirRefs1_f32.txt
 
+                Pattern LMSINPUTS_F32_ID : LmsInput1_f32.txt
+                Pattern LMSREFS_F32_ID : LmsRef1_f32.txt
+                Pattern LMSCOEFS_F32_ID : LmsCoefs1_f32.txt
+                Pattern LMSCONFIGS_S16_ID : LmsConfigs1_s16.txt
+
+                Pattern REF_LMSOUT_F32_ID : LmsOut1_f32.txt
+                Pattern REF_LMSERR_F32_ID : LmsErr1_f32.txt
+                Pattern REF_NLMSOUT_F32_ID : NlmsOut1_f32.txt
+                Pattern REF_NLMSERR_F32_ID : NlmsErr1_f32.txt
+
                 Output  OUT_F32_ID : Output
+                Output  ERR_F32_ID : Err
 
                 Functions {
                   arm_fir_f32:test_fir_f32
+                  LMS Filter:test_lms_f32
+                  Normalized LMS Filter:test_lms_norm_f32
                 }
 
              }
@@ -3333,10 +3346,23 @@ group Root {
 
                 Pattern FIRREFS_Q31_ID : FirRefs1_q31.txt
 
+                Pattern LMSINPUTS_Q31_ID : LmsInput1_q31.txt
+                Pattern LMSREFS_Q31_ID : LmsRef1_q31.txt
+                Pattern LMSCOEFS_Q31_ID : LmsCoefs1_q31.txt
+                Pattern LMSCONFIGS_S16_ID : LmsConfigs1_s16.txt
+
+                Pattern REF_LMSOUT_Q31_ID : LmsOut1_q31.txt
+                Pattern REF_LMSERR_Q31_ID : LmsErr1_q31.txt
+                Pattern REF_NLMSOUT_Q31_ID : NlmsOut1_q31.txt
+                Pattern REF_NLMSERR_Q31_ID : NlmsErr1_q31.txt
+
                 Output  OUT_Q31_ID : Output
+                Output  ERR_Q31_ID : Err
 
                 Functions {
                   arm_fir_q31:test_fir_q31
+                  LMS Filter:test_lms_q31
+                  Normalized LMS Filter:test_lms_norm_q31
                 }
 
              }
@@ -3351,10 +3377,23 @@ group Root {
 
                 Pattern FIRREFS_Q15_ID : FirRefs1_q15.txt
 
+                Pattern LMSINPUTS_Q15_ID : LmsInput1_q15.txt
+                Pattern LMSREFS_Q15_ID : LmsRef1_q15.txt
+                Pattern LMSCOEFS_Q15_ID : LmsCoefs1_q15.txt
+                Pattern LMSCONFIGS_S16_ID : LmsConfigs1_s16.txt
+
+                Pattern REF_LMSOUT_Q15_ID : LmsOut1_q15.txt
+                Pattern REF_LMSERR_Q15_ID : LmsErr1_q15.txt
+                Pattern REF_NLMSOUT_Q15_ID : NlmsOut1_q15.txt
+                Pattern REF_NLMSERR_Q15_ID : NlmsErr1_q15.txt
+
                 Output  OUT_Q15_ID : Output
+                Output  ERR_Q15_ID : Err
 
                 Functions {
                   arm_fir_q15:test_fir_q15
+                  LMS Filter:test_lms_q15
+                  Normalized LMS Filter:test_lms_norm_q15
                 }
 
              }
@@ -5072,6 +5111,107 @@ group Root {
                 Test arm_hft223d_f64:test_hft223d_f64
                 Test arm_hft248d_f64:test_hft248d_f64
               }
+           }
+        }
+
+        group Controller Tests {
+           class = ControllerTests
+           folder = Controller
+
+           suite Controller Tests F32 {
+              class = ControllerTestsF32
+              folder = ControllerTestsF32
+
+              ParamList {
+                  NB
+                  Summary NB
+                  Names "Number of samples"
+                  Formula "NB"
+              }
+
+              Pattern SAMPLES_F32_ID : Samples1_f32.txt
+              Pattern REF_PID_F32_ID : RefPID1_f32.txt
+              Pattern REF_CLARKE_F32_ID : RefClarke1_f32.txt
+              Pattern REF_INVCLARKE_F32_ID : RefInvClarke1_f32.txt
+              Pattern REF_PARK_F32_ID : RefPark1_f32.txt
+              Pattern REF_INVPARK_F32_ID : RefInvPark1_f32.txt
+              Pattern REF_SINCOS_F32_ID : RefSinCos1_f32.txt
+
+              Output  OUT_SAMPLES_F32_ID : Output
+
+              Params PARAM1_ID = {
+                  NB = [64,128,256]
+              }
+
+              Functions {
+                 PID:test_pid_f32
+                 Clarke Transform:test_clarke_f32
+                 Inverse Clarke Transform:test_inv_clarke_f32
+                 Park Transform:test_park_f32
+                 Inverse Park Transform:test_inv_park_f32
+                 Sin Cos:test_sin_cos_f32
+              } -> PARAM1_ID
+           }
+
+           suite Controller Tests Q31 {
+              class = ControllerTestsQ31
+              folder = ControllerTestsQ31
+
+              ParamList {
+                  NB
+                  Summary NB
+                  Names "Number of samples"
+                  Formula "NB"
+              }
+
+              Pattern SAMPLES_Q31_ID : Samples1_q31.txt
+              Pattern REF_PID_Q31_ID : RefPID1_q31.txt
+              Pattern REF_CLARKE_Q31_ID : RefClarke1_q31.txt
+              Pattern REF_INVCLARKE_Q31_ID : RefInvClarke1_q31.txt
+              Pattern REF_PARK_Q31_ID : RefPark1_q31.txt
+              Pattern REF_INVPARK_Q31_ID : RefInvPark1_q31.txt
+              Pattern REF_SINCOS_Q31_ID : RefSinCos1_q31.txt
+              Pattern SINCOSINPUT_Q31_ID : SinCosInput1_q31.txt
+
+              Output  OUT_SAMPLES_Q31_ID : Output
+
+              Params PARAM1_ID = {
+                  NB = [64,128,256]
+              }
+
+              Functions {
+                 PID:test_pid_q31
+                 Clarke Transform:test_clarke_q31
+                 Inverse Clarke Transform:test_inv_clarke_q31
+                 Park Transform:test_park_q31
+                 Inverse Park Transform:test_inv_park_q31
+                 Sin Cos:test_sin_cos_q31
+              } -> PARAM1_ID
+           }
+
+           suite Controller Tests Q15 {
+              class = ControllerTestsQ15
+              folder = ControllerTestsQ15
+
+              ParamList {
+                  NB
+                  Summary NB
+                  Names "Number of samples"
+                  Formula "NB"
+              }
+
+              Pattern SAMPLES_Q15_ID : Samples1_q15.txt
+              Pattern REF_PID_Q15_ID : RefPID1_q15.txt
+
+              Output  OUT_SAMPLES_Q15_ID : Output
+
+              Params PARAM1_ID = {
+                  NB = [64,128,256]
+              }
+
+              Functions {
+                 PID:test_pid_q15
+              } -> PARAM1_ID
            }
         }
 

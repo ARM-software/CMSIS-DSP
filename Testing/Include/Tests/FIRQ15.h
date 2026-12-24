@@ -20,6 +20,20 @@ class FIRQ15:public Client::Suite
             // Reference patterns are not loaded when we are in dump mode
             Client::RefPattern<q15_t> ref;
 
+            Client::Pattern<q15_t> lmsInputs;
+            Client::Pattern<q15_t> lmsRefs;
+            Client::Pattern<q15_t> lmsCoefs;
+            Client::RefPattern<int16_t> lmsConfigs;
+
+            Client::RefPattern<q15_t> refLmsOut;
+            Client::RefPattern<q15_t> refLmsErr;
+            Client::RefPattern<q15_t> refNlmsOut;
+            Client::RefPattern<q15_t> refNlmsErr;
+
+            Client::LocalPattern<q15_t> lmsOutput;
+            Client::LocalPattern<q15_t> lmsErr;
 
             arm_fir_instance_q15 S;
+            arm_lms_instance_q15 instLms;
+            arm_lms_norm_instance_q15 instLmsNorm;
     };

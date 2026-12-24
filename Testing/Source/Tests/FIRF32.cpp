@@ -16,6 +16,17 @@ a double precision computation.
 static __ALIGNED(8) float32_t coeffArray[32];
 #endif 
 
+/* The adaptive algorithms update their coefficients in place.
+   The coefficient patterns may be read-only, so the algorithms
+   are initialized with writable static buffers.
+*/
+static __ALIGNED(8) float32_t lmsCoefBuf[8];
+static __ALIGNED(8) float32_t nlmsCoefBuf[8];
+static __ALIGNED(8) float32_t lmsStateBuf[16];
+static __ALIGNED(8) float32_t nlmsStateBuf[16];
+
+#define LMS_MU_F32 (0.1f)
+
 static void checkInnerTail(float32_t *b)
 {
     ASSERT_TRUE(b[0] == 0.0f);
@@ -137,6 +148,104 @@ static void checkInnerTail(float32_t *b)
 
     } 
 
+
+    void FIRF32::test_lms_f32()
+    {
+        const int16_t *configp = lmsConfigs.ptr();
+        const float32_t *orgcoefsp = lmsCoefs.ptr();
+        const float32_t *inputp = lmsInputs.ptr();
+        const float32_t *refp = lmsRefs.ptr();
+
+        float32_t *outp = lmsOutput.ptr();
+        float32_t *errp = lmsErr.ptr();
+
+        unsigned long i;
+        int blockSize;
+        int numTaps;
+
+        for(i=0; i < lmsConfigs.nbSamples(); i += 2)
+        {
+           blockSize = configp[0];
+           numTaps = configp[1];
+
+           for(int j=0; j < numTaps; j++)
+           {
+              lmsCoefBuf[j] = orgcoefsp[j];
+           }
+
+           arm_lms_init_f32(&instLms,numTaps,lmsCoefBuf,lmsStateBuf,LMS_MU_F32,blockSize);
+
+           arm_lms_f32(&instLms,inputp,(float32_t*)refp,outp,errp,blockSize);
+           outp += blockSize;
+           errp += blockSize;
+
+           arm_lms_f32(&instLms,inputp + blockSize,(float32_t*)(refp + blockSize),outp,errp,blockSize);
+           outp += blockSize;
+           errp += blockSize;
+
+           configp += 2;
+           orgcoefsp += numTaps;
+        }
+
+        ASSERT_EMPTY_TAIL(lmsOutput);
+        ASSERT_EMPTY_TAIL(lmsErr);
+
+        /* The first outputs of each configuration are zero (zero initial
+           coefficients), so no relative error assertion is done.
+        */
+        ASSERT_SNR(lmsOutput,refLmsOut,(float32_t)SNR_THRESHOLD);
+        ASSERT_SNR(lmsErr,refLmsErr,(float32_t)SNR_THRESHOLD);
+    } 
+
+
+    void FIRF32::test_lms_norm_f32()
+    {
+        const int16_t *configp = lmsConfigs.ptr();
+        const float32_t *orgcoefsp = lmsCoefs.ptr();
+        const float32_t *inputp = lmsInputs.ptr();
+        const float32_t *refp = lmsRefs.ptr();
+
+        float32_t *outp = lmsOutput.ptr();
+        float32_t *errp = lmsErr.ptr();
+
+        unsigned long i;
+        int blockSize;
+        int numTaps;
+
+        for(i=0; i < lmsConfigs.nbSamples(); i += 2)
+        {
+           blockSize = configp[0];
+           numTaps = configp[1];
+
+           for(int j=0; j < numTaps; j++)
+           {
+              nlmsCoefBuf[j] = orgcoefsp[j];
+           }
+
+           arm_lms_norm_init_f32(&instLmsNorm,numTaps,nlmsCoefBuf,nlmsStateBuf,LMS_MU_F32,blockSize);
+
+           arm_lms_norm_f32(&instLmsNorm,inputp,(float32_t*)refp,outp,errp,blockSize);
+           outp += blockSize;
+           errp += blockSize;
+
+           arm_lms_norm_f32(&instLmsNorm,inputp + blockSize,(float32_t*)(refp + blockSize),outp,errp,blockSize);
+           outp += blockSize;
+           errp += blockSize;
+
+           configp += 2;
+           orgcoefsp += numTaps;
+        }
+
+        ASSERT_EMPTY_TAIL(lmsOutput);
+        ASSERT_EMPTY_TAIL(lmsErr);
+
+        /* The first outputs of each configuration are zero (zero initial
+           coefficients), so no relative error assertion is done.
+        */
+        ASSERT_SNR(lmsOutput,refNlmsOut,(float32_t)SNR_THRESHOLD);
+        ASSERT_SNR(lmsErr,refNlmsErr,(float32_t)SNR_THRESHOLD);
+    } 
+
  
     void FIRF32::setUp(Testing::testID_t id,std::vector<Testing::param_t>& params,Client::PatternMgr *mgr)
     {
@@ -146,6 +255,22 @@ static void checkInnerTail(float32_t *b)
        switch(id)
        {
         case FIRF32::TEST_FIR_F32_1:
+        break;
+
+        case FIRF32::TEST_LMS_F32_2:
+        case FIRF32::TEST_LMS_NORM_F32_3:
+           lmsInputs.reload(FIRF32::LMSINPUTS_F32_ID,mgr);
+           lmsRefs.reload(FIRF32::LMSREFS_F32_ID,mgr);
+           lmsCoefs.reload(FIRF32::LMSCOEFS_F32_ID,mgr);
+           lmsConfigs.reload(FIRF32::LMSCONFIGS_S16_ID,mgr);
+
+           refLmsOut.reload(FIRF32::REF_LMSOUT_F32_ID,mgr);
+           refLmsErr.reload(FIRF32::REF_LMSERR_F32_ID,mgr);
+           refNlmsOut.reload(FIRF32::REF_NLMSOUT_F32_ID,mgr);
+           refNlmsErr.reload(FIRF32::REF_NLMSERR_F32_ID,mgr);
+
+           lmsOutput.create(refLmsOut.nbSamples(),FIRF32::OUT_F32_ID,mgr);
+           lmsErr.create(refLmsErr.nbSamples(),FIRF32::ERR_F32_ID,mgr);
         break;
 
        }
@@ -170,6 +295,14 @@ static void checkInnerTail(float32_t *b)
 
     void FIRF32::tearDown(Testing::testID_t id,Client::PatternMgr *mgr)
     {
-        (void)id;
         output.dump(mgr);
+
+        switch(id)
+        {
+        case FIRF32::TEST_LMS_F32_2:
+        case FIRF32::TEST_LMS_NORM_F32_3:
+           lmsOutput.dump(mgr);
+           lmsErr.dump(mgr);
+        break;
+        }
     }
