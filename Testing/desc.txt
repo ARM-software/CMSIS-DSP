@@ -3447,6 +3447,7 @@ group Root {
                 Functions {
                   arm_biquad_cascade_df1:test_biquad_cascade_df1
                   arm_biquad_cascade_df1_32x64:test_biquad_cascade_df1_32x64
+                  arm_iir_lattice:test_iir_lattice
                 }
 
              }
@@ -3464,6 +3465,7 @@ group Root {
 
                 Functions {
                   arm_biquad_cascade_df1:test_biquad_cascade_df1
+                  arm_iir_lattice:test_iir_lattice
                 }
 
              }

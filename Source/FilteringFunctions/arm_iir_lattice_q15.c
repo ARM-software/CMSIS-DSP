@@ -291,8 +291,8 @@ ARM_DSP_ATTRIBUTE void arm_iir_lattice_q15(
 
 #else
 
-  /* Initialize blkCnt with number of samples */
-  tapCnt = (numStages - 1U);
+  /* Initialize tapCnt with number of stages */
+  tapCnt = numStages;
 
 #endif /* #if defined (ARM_MATH_LOOPUNROLL) */
 

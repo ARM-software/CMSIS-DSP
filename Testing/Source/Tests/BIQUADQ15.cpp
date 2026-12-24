@@ -13,6 +13,11 @@ It will have to be reworked
 
 #define ABS_ERROR_Q15 ((q15_t)500)
 
+/* Lattice configuration */
+#define LATTICE_STAGES 5
+#define LATTICE_BLOCKS 4
+#define LATTICE_BLOCKSIZE 16
+
     void BIQUADQ15::test_biquad_cascade_df1()
     {
 
@@ -75,6 +80,40 @@ It will have to be reworked
     } 
 
  
+    void BIQUADQ15::test_iir_lattice()
+    {
+        /* Reflection coefficients are time reversed, there are LATTICE_STAGES+1 ladder ones */
+        q15_t kCoefs[LATTICE_STAGES] = {0x2000, -0x1800, 0x1000, -0x0C00, 0x0800};
+        q15_t vCoefs[LATTICE_STAGES + 1] = {0x0400, 0x0800, -0x0600, 0x0A00, 0x0300, 0x0700};
+
+        const q15_t *inputp = inputs.ptr();
+        q15_t *outp = output.ptr();
+        q15_t *statep = state.ptr();
+        arm_iir_lattice_instance_q15 lattice;
+
+        /* The output must not depend on how the samples are split into blocks.
+           Filter all the samples with one call, then with LATTICE_BLOCKS calls. */
+        arm_iir_lattice_init_q15(&lattice,LATTICE_STAGES,kCoefs,vCoefs,statep,LATTICE_BLOCKS * LATTICE_BLOCKSIZE);
+        arm_iir_lattice_q15(&lattice,inputp,outp,LATTICE_BLOCKS * LATTICE_BLOCKSIZE);
+
+        outp += LATTICE_BLOCKS * LATTICE_BLOCKSIZE;
+        arm_iir_lattice_init_q15(&lattice,LATTICE_STAGES,kCoefs,vCoefs,statep,LATTICE_BLOCKSIZE);
+        for(int i=0; i < LATTICE_BLOCKS; i++)
+        {
+           arm_iir_lattice_q15(&lattice,inputp,outp,LATTICE_BLOCKSIZE);
+           inputp += LATTICE_BLOCKSIZE;
+           outp += LATTICE_BLOCKSIZE;
+        }
+
+        ASSERT_EMPTY_TAIL(output);
+
+        outp = output.ptr();
+        for(int i=0; i < LATTICE_BLOCKS * LATTICE_BLOCKSIZE; i++)
+        {
+           ASSERT_EQ(outp[i],outp[i + LATTICE_BLOCKS * LATTICE_BLOCKSIZE]);
+        }
+    }
+
     void BIQUADQ15::setUp(Testing::testID_t id,std::vector<Testing::param_t>& params,Client::PatternMgr *mgr)
     {
       
@@ -84,6 +123,12 @@ It will have to be reworked
        {
         case BIQUADQ15::TEST_BIQUAD_CASCADE_DF1_1:
         break;
+
+        case BIQUADQ15::TEST_IIR_LATTICE_2:
+          inputs.reload(BIQUADQ15::BIQUADINPUTS_Q15_ID,mgr);
+          output.create(2 * LATTICE_BLOCKS * LATTICE_BLOCKSIZE,BIQUADQ15::OUT_Q15_ID,mgr);
+          state.create(LATTICE_STAGES + LATTICE_BLOCKS * LATTICE_BLOCKSIZE,BIQUADQ15::OUT_Q15_ID,mgr);
+        return;
 
        }
       
