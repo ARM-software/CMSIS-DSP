@@ -192,7 +192,7 @@ ARM_DSP_ATTRIBUTE void arm_spline_f32(
         civ = vdupq_n_f32(c[i]);
         div = vdupq_n_f32(d[i]);
 
-        while( *(pXq+4) <= x[i+1] && blkCnt > 4 )
+        while( blkCnt > 4 && *(pXq+4) <= x[i+1] )
         {
             /* Load [xq(k) xq(k+1) xq(k+2) xq(k+3)] */
             xqv = vld1q_f32(pXq);
@@ -220,7 +220,7 @@ ARM_DSP_ATTRIBUTE void arm_spline_f32(
             blkCnt-=4;
         }
 #endif
-        while( *pXq <= x[i+1] && blkCnt > 0 )
+        while( blkCnt > 0 && *pXq <= x[i+1] )
         {
             x_sc = *pXq++;
 
