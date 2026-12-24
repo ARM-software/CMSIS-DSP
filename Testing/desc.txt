@@ -3575,6 +3575,7 @@ group Root {
                  test matrix LDL decomposition SDPO:test_mat_ldl_f32
                  test householder:test_householder_f32
                  test QR decomposition:test_mat_qr_f32
+                 test matrix LDL decomposition rank deficient:test_mat_ldl_rank_deficient_f32
                 }
 
               }
@@ -3771,6 +3772,7 @@ group Root {
                  test matrix LDL decomposition SDPO:test_mat_ldl_f64
                  test householder:test_householder_f64
                  test QR decomposition:test_mat_qr_f64
+                 test matrix LDL decomposition rank deficient:test_mat_ldl_rank_deficient_f64
                 }
 
               }

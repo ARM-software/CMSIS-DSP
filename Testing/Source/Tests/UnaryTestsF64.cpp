@@ -679,6 +679,81 @@ void UnaryTestsF64::test_mat_inverse_f64()
     }
 
 
+    void UnaryTestsF64::test_mat_ldl_rank_deficient_f64()
+    {
+      /* Rank 2. The values are chosen so that all the computations are exact. */
+      const float64_t src[4*4]={
+         3.0, 2.0, 1.5,   1.0,
+         2.0, 4.0, 2.0,   0.0,
+         1.5, 2.0, 1.125, 0.25,
+         1.0, 0.0, 0.25,  0.5
+      };
+      const float64_t refD[4]={4.0,2.0,0.0,0.0};
+
+      float64_t *ap=a.ptr();
+      float64_t *outllp=outputll.ptr();
+      float64_t *outdp=outputd.ptr();
+      uint16_t *outpp=(uint16_t*)outputp.ptr();
+      float64_t permuted[4*4];
+      arm_status status;
+
+      memcpy(ap,src,sizeof(src));
+      in1.numRows=4;
+      in1.numCols=4;
+      in1.pData=ap;
+
+      outll.numRows=4;
+      outll.numCols=4;
+      outll.pData=outllp;
+
+      outd.numRows=4;
+      outd.numCols=4;
+      outd.pData=outdp;
+
+      status=arm_mat_ldlt_f64(&this->in1,&this->outll,&this->outd,outpp);
+      ASSERT_TRUE(status==ARM_MATH_SUCCESS);
+
+      for(int r=0; r < 4; r++)
+      {
+         ASSERT_TRUE(outdp[r*4+r] == refD[r]);
+      }
+
+      /* Check that P A P^t = L D L^t */
+      memcpy(permuted,src,sizeof(src));
+      for(int k=0; k < 4; k++)
+      {
+         for(int w=0; w < 4; w++)
+         {
+            float64_t t=permuted[k*4+w];
+            permuted[k*4+w]=permuted[outpp[k]*4+w];
+            permuted[outpp[k]*4+w]=t;
+         }
+         for(int w=0; w < 4; w++)
+         {
+            float64_t t=permuted[w*4+k];
+            permuted[w*4+k]=permuted[w*4+outpp[k]];
+            permuted[w*4+outpp[k]]=t;
+         }
+      }
+
+      for(int r=0; r < 4; r++)
+      {
+         for(int c=0; c < 4; c++)
+         {
+            float64_t sum=0.0;
+            for(int k=0; k < 4; k++)
+            {
+               sum += outllp[r*4+k] * outdp[k*4+k] * outllp[c*4+k];
+            }
+            ASSERT_TRUE(sum == permuted[r*4+c]);
+         }
+      }
+
+      ASSERT_EMPTY_TAIL(outputll);
+      ASSERT_EMPTY_TAIL(outputd);
+      ASSERT_EMPTY_TAIL(outputp);
+    }
+
     void UnaryTestsF64::setUp(Testing::testID_t id,std::vector<Testing::param_t>& params,Client::PatternMgr *mgr)
     {
     
@@ -816,6 +891,13 @@ void UnaryTestsF64::test_mat_inverse_f64()
 
             a.create(47,UnaryTestsF64::TMPC_F64_ID,mgr);
             b.create(47,UnaryTestsF64::TMPD_F64_ID,mgr);
+         break;
+
+         case TEST_MAT_LDL_RANK_DEFICIENT_F64_13:
+            a.create(4*4,UnaryTestsF64::TMPA_F64_ID,mgr);
+            outputll.create(4*4,UnaryTestsF64::LL_F64_ID,mgr);
+            outputd.create(4*4,UnaryTestsF64::D_F64_ID,mgr);
+            outputp.create(4,UnaryTestsF64::PERM_S16_ID,mgr);
          break;
 
       }
