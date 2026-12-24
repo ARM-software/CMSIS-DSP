@@ -269,6 +269,13 @@ __STATIC_INLINE arm_status arm_mat_trans_32bit_generic_mve(
     uint32_t *pDataDestR;
     uint32x4_t vecIn;
 
+    /* An empty matrix has no elements to transpose. Without this check the
+       do-while loop over source columns would run at least once and wrap. */
+    if ((srcRows == 0U) || (srcCols == 0U))
+    {
+        return (ARM_MATH_SUCCESS);
+    }
+
     vecOffs = vidupq_u32((uint32_t)0, 1);
     vecOffs = vecOffs * srcCols;
 
@@ -341,6 +348,14 @@ __STATIC_INLINE arm_status arm_mat_cmplx_trans_32bit(
     (void)dstRows;
     (void)dstCols;
 #endif
+
+    /* An empty matrix has no elements to transpose. Without this check the
+       do-while loop over source columns would run at least once and access
+       empty buffers. */
+    if ((srcRows == 0U) || (srcCols == 0U))
+    {
+        return (ARM_MATH_SUCCESS);
+    }
 
     /* 2x2, 3x3 and 4x4 specialization to be added */
 
@@ -541,6 +556,14 @@ __STATIC_INLINE arm_status arm_mat_cmplx_trans_16bit(
     (void)dstRows;
     (void)dstCols;
 #endif
+
+    /* An empty matrix has no elements to transpose. Without this check the
+       do-while loop over source columns would run at least once and access
+       empty buffers. */
+    if ((srcRows == 0U) || (srcCols == 0U))
+    {
+        return (ARM_MATH_SUCCESS);
+    }
 
     /*
      * 2x2, 3x3 and 4x4 specialization to be added
