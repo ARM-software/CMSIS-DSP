@@ -10,6 +10,18 @@
 static __ALIGNED(8) q31_t coeffArray[32];
 #endif
 
+/* The adaptive algorithms update their coefficients in place.
+   The coefficient patterns may be read-only, so the algorithms
+   are initialized with writable static buffers.
+*/
+static __ALIGNED(8) q31_t lmsCoefBuf[8];
+static __ALIGNED(8) q31_t nlmsCoefBuf[8];
+static __ALIGNED(8) q31_t lmsStateBuf[16];
+static __ALIGNED(8) q31_t nlmsStateBuf[16];
+
+#define LMS_MU_Q31 (0x0CCCCCCD)
+#define LMS_POSTSHIFT_Q31 (0)
+
 static void checkInnerTail(q31_t *b)
 {
     ASSERT_TRUE(b[0] == 0);
@@ -124,6 +136,104 @@ static void checkInnerTail(q31_t *b)
 
     } 
 
+
+    void FIRQ31::test_lms_q31()
+    {
+        const int16_t *configp = lmsConfigs.ptr();
+        const q31_t *orgcoefsp = lmsCoefs.ptr();
+        const q31_t *inputp = lmsInputs.ptr();
+        const q31_t *refp = lmsRefs.ptr();
+
+        q31_t *outp = lmsOutput.ptr();
+        q31_t *errp = lmsErr.ptr();
+
+        unsigned long i;
+        int blockSize;
+        int numTaps;
+
+        for(i=0; i < lmsConfigs.nbSamples(); i += 2)
+        {
+           blockSize = configp[0];
+           numTaps = configp[1];
+
+           for(int j=0; j < numTaps; j++)
+           {
+              lmsCoefBuf[j] = orgcoefsp[j];
+           }
+
+           arm_lms_init_q31(&instLms,numTaps,lmsCoefBuf,lmsStateBuf,LMS_MU_Q31,blockSize,LMS_POSTSHIFT_Q31);
+
+           arm_lms_q31(&instLms,inputp,(q31_t*)refp,outp,errp,blockSize);
+           outp += blockSize;
+           errp += blockSize;
+
+           arm_lms_q31(&instLms,inputp + blockSize,(q31_t*)(refp + blockSize),outp,errp,blockSize);
+           outp += blockSize;
+           errp += blockSize;
+
+           configp += 2;
+           orgcoefsp += numTaps;
+        }
+
+        ASSERT_EMPTY_TAIL(lmsOutput);
+        ASSERT_EMPTY_TAIL(lmsErr);
+
+        ASSERT_SNR(lmsOutput,refLmsOut,(q31_t)SNR_THRESHOLD);
+        ASSERT_NEAR_EQ(lmsOutput,refLmsOut,ABS_ERROR_Q31);
+
+        ASSERT_SNR(lmsErr,refLmsErr,(q31_t)SNR_THRESHOLD);
+        ASSERT_NEAR_EQ(lmsErr,refLmsErr,ABS_ERROR_Q31);
+    } 
+
+
+    void FIRQ31::test_lms_norm_q31()
+    {
+        const int16_t *configp = lmsConfigs.ptr();
+        const q31_t *orgcoefsp = lmsCoefs.ptr();
+        const q31_t *inputp = lmsInputs.ptr();
+        const q31_t *refp = lmsRefs.ptr();
+
+        q31_t *outp = lmsOutput.ptr();
+        q31_t *errp = lmsErr.ptr();
+
+        unsigned long i;
+        int blockSize;
+        int numTaps;
+
+        for(i=0; i < lmsConfigs.nbSamples(); i += 2)
+        {
+           blockSize = configp[0];
+           numTaps = configp[1];
+
+           for(int j=0; j < numTaps; j++)
+           {
+              nlmsCoefBuf[j] = orgcoefsp[j];
+           }
+
+           arm_lms_norm_init_q31(&instLmsNorm,numTaps,nlmsCoefBuf,nlmsStateBuf,LMS_MU_Q31,blockSize,LMS_POSTSHIFT_Q31);
+
+           arm_lms_norm_q31(&instLmsNorm,inputp,(q31_t*)refp,outp,errp,blockSize);
+           outp += blockSize;
+           errp += blockSize;
+
+           arm_lms_norm_q31(&instLmsNorm,inputp + blockSize,(q31_t*)(refp + blockSize),outp,errp,blockSize);
+           outp += blockSize;
+           errp += blockSize;
+
+           configp += 2;
+           orgcoefsp += numTaps;
+        }
+
+        ASSERT_EMPTY_TAIL(lmsOutput);
+        ASSERT_EMPTY_TAIL(lmsErr);
+
+        ASSERT_SNR(lmsOutput,refNlmsOut,(q31_t)SNR_THRESHOLD);
+        ASSERT_NEAR_EQ(lmsOutput,refNlmsOut,ABS_ERROR_Q31);
+
+        ASSERT_SNR(lmsErr,refNlmsErr,(q31_t)SNR_THRESHOLD);
+        ASSERT_NEAR_EQ(lmsErr,refNlmsErr,ABS_ERROR_Q31);
+    } 
+
  
     void FIRQ31::setUp(Testing::testID_t id,std::vector<Testing::param_t>& params,Client::PatternMgr *mgr)
     {
@@ -133,6 +243,22 @@ static void checkInnerTail(q31_t *b)
        {
         case FIRQ31::TEST_FIR_Q31_1:
           
+        break;
+
+        case FIRQ31::TEST_LMS_Q31_2:
+        case FIRQ31::TEST_LMS_NORM_Q31_3:
+           lmsInputs.reload(FIRQ31::LMSINPUTS_Q31_ID,mgr);
+           lmsRefs.reload(FIRQ31::LMSREFS_Q31_ID,mgr);
+           lmsCoefs.reload(FIRQ31::LMSCOEFS_Q31_ID,mgr);
+           lmsConfigs.reload(FIRQ31::LMSCONFIGS_S16_ID,mgr);
+
+           refLmsOut.reload(FIRQ31::REF_LMSOUT_Q31_ID,mgr);
+           refLmsErr.reload(FIRQ31::REF_LMSERR_Q31_ID,mgr);
+           refNlmsOut.reload(FIRQ31::REF_NLMSOUT_Q31_ID,mgr);
+           refNlmsErr.reload(FIRQ31::REF_NLMSERR_Q31_ID,mgr);
+
+           lmsOutput.create(refLmsOut.nbSamples(),FIRQ31::OUT_Q31_ID,mgr);
+           lmsErr.create(refLmsErr.nbSamples(),FIRQ31::ERR_Q31_ID,mgr);
         break;
 
        }
@@ -150,6 +276,14 @@ static void checkInnerTail(q31_t *b)
 
     void FIRQ31::tearDown(Testing::testID_t id,Client::PatternMgr *mgr)
     {
-        (void)id;
         output.dump(mgr);
+
+        switch(id)
+        {
+        case FIRQ31::TEST_LMS_Q31_2:
+        case FIRQ31::TEST_LMS_NORM_Q31_3:
+           lmsOutput.dump(mgr);
+           lmsErr.dump(mgr);
+        break;
+        }
     }
