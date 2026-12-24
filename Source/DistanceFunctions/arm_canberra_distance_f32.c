@@ -5,13 +5,14 @@
  * Title:        arm_canberra_distance_f32.c
  * Description:  Canberra distance between two vectors
  *
- * $Date:        23 April 2021
- * $Revision:    V1.9.0
+ * $Date:        2 December 2026
+ * $Revision:    V1.9.1
  *
  * Target Processor: Cortex-M and Cortex-A cores
  * -------------------------------------------------------------------- */
 /*
  * Copyright (C) 2010-2021 ARM Limited or its affiliates. All rights reserved.
+ * Copyright (C) 2026 Arm Technology (China) Co., Ltd. All rights reserved.
  *
  * SPDX-License-Identifier: Apache-2.0
  *
@@ -89,8 +90,7 @@ ARM_DSP_ATTRIBUTE float32_t arm_canberra_distance_f32(const float32_t *pA,const 
          * sklearn canberra function.
          */
         a = vdupq_m_n_f32(a, 0.0f, vcmpeqq(a, 0.0f));
-        c = vmulq(c, a);
-        accumV = vaddq(accumV, c);
+        accumV = vfmaq(accumV, c, a);
 
         pA += 4;
         pB += 4;
@@ -120,8 +120,7 @@ ARM_DSP_ATTRIBUTE float32_t arm_canberra_distance_f32(const float32_t *pA,const 
          * sklearn canberra function.
          */
         a = vdupq_m_n_f32(a, 0.0f, vcmpeqq(a, 0.0f));
-        c = vmulq(c, a);
-        accumV = vaddq_m(accumV, accumV, c, p0);
+        accumV = vfmaq_m(accumV, c, a, p0);
     }
 
     accum = vecAddAcrossF32Mve(accumV);
