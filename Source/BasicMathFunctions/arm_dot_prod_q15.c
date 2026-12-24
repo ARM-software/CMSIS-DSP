@@ -3,14 +3,15 @@
  * Title:        arm_dot_prod_q15.c
  * Description:  Q15 dot product
  *
- * $Date:        23 April 2021
- * $Revision:    V1.9.0
+ * $Date:        8 December 2026
+ * $Revision:    V1.9.1
  *
  * Target Processor: Cortex-M and Cortex-A cores
  * -------------------------------------------------------------------- */
 
 /*
  * Copyright (C) 2010-2021 ARM Limited or its affiliates. All rights reserved.
+ * Copyright (C) 2026 Arm Technology (China) Co., Ltd. All rights reserved.
  *
  * SPDX-License-Identifier: Apache-2.0
  *
@@ -64,43 +65,32 @@ ARM_DSP_ATTRIBUTE void arm_dot_prod_q15(
     uint32_t blockSize,
     q63_t * result)
 {
-    uint32_t  blkCnt;           /* loop counters */
+    int32_t blkCnt;           /* loop counters */
     q15x8_t vecA;
     q15x8_t vecB;
-    q63_t     sum = 0LL;
+    q63_t   sum = 0LL;
 
     /* Compute 8 outputs at a time */
-    blkCnt = blockSize >> 3;
-    while (blkCnt > 0U)
-    {
+    blkCnt = (int32_t)blockSize;
+    do {
+        mve_pred16_t p0 = vctp16q(blkCnt);
         /*
          * C = A[0]* B[0] + A[1]* B[1] + A[2]* B[2] + .....+ A[blockSize-1]* B[blockSize-1]
          * Calculate dot product and then store the result in a temporary buffer.
          */
-        vecA = vld1q(pSrcA);
-        vecB = vld1q(pSrcB);
-        sum = vmlaldavaq(sum, vecA, vecB);
+        vecA = vldrhq_z_s16(pSrcA, p0);
+        vecB = vldrhq_z_s16(pSrcB, p0);
+        sum = vmlaldavaq_p(sum, vecA, vecB, p0);
         /*
          * Decrement the blockSize loop counter
          */
-        blkCnt--;
+        blkCnt -= 8;
         /*
          * advance vector source and destination pointers
          */
         pSrcA += 8;
         pSrcB += 8;
-    }
-    /*
-     * tail
-     */
-    blkCnt = blockSize & 7;
-    if (blkCnt > 0U)
-    {
-        mve_pred16_t p0 = vctp16q(blkCnt);
-        vecA = vld1q(pSrcA);
-        vecB = vld1q(pSrcB);
-        sum = vmlaldavaq_p(sum, vecA, vecB, p0);
-    }
+    } while (blkCnt > 0);
 
     *result = sum;
 }

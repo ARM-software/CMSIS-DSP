@@ -3,14 +3,15 @@
  * Title:        arm_negate_q15.c
  * Description:  Negates Q15 vectors
  *
- * $Date:        23 April 2021
- * $Revision:    V1.9.0
+ * $Date:        8 December 2026
+ * $Revision:    V1.9.1
  *
  * Target Processor: Cortex-M and Cortex-A cores
  * -------------------------------------------------------------------- */
 
 /*
  * Copyright (C) 2010-2021 ARM Limited or its affiliates. All rights reserved.
+ * Copyright (C) 2026 Arm Technology (China) Co., Ltd. All rights reserved.
  *
  * SPDX-License-Identifier: Apache-2.0
  *
@@ -61,39 +62,29 @@ ARM_DSP_ATTRIBUTE void arm_negate_q15(
     q15_t  * pDst,
     uint32_t blockSize)
 {
-    uint32_t  blkCnt;           /* loop counters */
+    int32_t blkCnt;           /* loop counters */
     q15x8_t vecSrc;
 
     /* Compute 8 outputs at a time */
-    blkCnt = blockSize >> 3;
-    while (blkCnt > 0U)
-    {
+    blkCnt = (int32_t)blockSize;
+    do {
+        mve_pred16_t p0 = vctp16q(blkCnt);
         /*
          * C = -A
          * Negate and then store the results in the destination buffer.
          */
-        vecSrc = vld1q(pSrc);
-        vst1q(pDst, vqnegq(vecSrc));
+        vecSrc = vldrhq_z_s16(pSrc, p0);
+        vstrhq_p(pDst, vqnegq(vecSrc), p0);
         /*
          * Decrement the blockSize loop counter
          */
-        blkCnt--;
+        blkCnt -= 8;
         /*
          * advance vector source and destination pointers
          */
         pSrc += 8;
         pDst += 8;
-    }
-    /*
-     * tail
-     */
-    blkCnt = blockSize & 7;
-    if (blkCnt > 0U)
-    {
-        mve_pred16_t p0 = vctp16q(blkCnt);
-        vecSrc = vld1q(pSrc);
-        vstrhq_p(pDst, vqnegq(vecSrc), p0);
-    }
+    } while (blkCnt > 0);
 }
 
 #else

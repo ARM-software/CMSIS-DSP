@@ -3,14 +3,15 @@
  * Title:        arm_dot_prod_f32.c
  * Description:  Floating-point dot product
  *
- * $Date:        05 October 2021
- * $Revision:    V1.9.1
+ * $Date:        8 December 2026
+ * $Revision:    V1.9.2
  *
  * Target Processor: Cortex-M and Cortex-A cores
  * -------------------------------------------------------------------- */
 
 /*
  * Copyright (C) 2010-2021 ARM Limited or its affiliates. All rights reserved.
+ * Copyright (C) 2026 Arm Technology (China) Co., Ltd. All rights reserved.
  *
  * SPDX-License-Identifier: Apache-2.0
  *
@@ -74,43 +75,30 @@ ARM_DSP_ATTRIBUTE void arm_dot_prod_f32(
 {
     f32x4_t vecA, vecB;
     f32x4_t vecSum;
-    uint32_t blkCnt; 
-    float32_t sum = 0.0f;  
+    int32_t blkCnt;
+    float32_t sum = 0.0f;
     vecSum = vdupq_n_f32(0.0f);
 
     /* Compute 4 outputs at a time */
-    blkCnt = blockSize >> 2U;
-    while (blkCnt > 0U)
-    {
+    blkCnt = (int32_t)blockSize;
+    do {
+        mve_pred16_t p0 = vctp32q(blkCnt);
         /*
-         * C = A[0]* B[0] + A[1]* B[1] + A[2]* B[2] + .....+ A[blockSize-1]* B[blockSize-1]
-         * Calculate dot product and then store the result in a temporary buffer.
-         * and advance vector source and destination pointers
-         */
-        vecA = vld1q(pSrcA);
+        * C = A[0]* B[0] + A[1]* B[1] + A[2]* B[2] + .....+ A[blockSize-1]* B[blockSize-1]
+        * Calculate dot product and then store the result in a temporary buffer.
+        * and advance vector source pointers
+        */
+        vecA = vldrwq_z_f32(pSrcA, p0);
+        vecB = vldrwq_z_f32(pSrcB, p0);
+        vecSum = vfmaq_m_f32(vecSum, vecA, vecB, p0);
         pSrcA += 4;
-        
-        vecB = vld1q(pSrcB);
         pSrcB += 4;
 
-        vecSum = vfmaq(vecSum, vecA, vecB);
         /*
-         * Decrement the blockSize loop counter
-         */
-        blkCnt --;
-    }
-
-
-    blkCnt = blockSize & 3;
-    if (blkCnt > 0U)
-    {
-        /* C = A[0]* B[0] + A[1]* B[1] + A[2]* B[2] + .....+ A[blockSize-1]* B[blockSize-1] */
-
-        mve_pred16_t p0 = vctp32q(blkCnt);
-        vecA = vld1q(pSrcA);
-        vecB = vld1q(pSrcB);
-        vecSum = vfmaq_m(vecSum, vecA, vecB, p0);
-    }
+        * Decrement the blockSize loop counter
+        */
+        blkCnt -= 4;
+    } while (blkCnt > 0);
 
     sum = vecAddAcrossF32Mve(vecSum);
 

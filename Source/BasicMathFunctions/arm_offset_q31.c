@@ -3,14 +3,15 @@
  * Title:        arm_offset_q31.c
  * Description:  Q31 vector offset
  *
- * $Date:        23 April 2021
- * $Revision:    V1.9.0
+ * $Date:        8 December 2026
+ * $Revision:    V1.9.1
  *
  * Target Processor: Cortex-M and Cortex-A cores
  * -------------------------------------------------------------------- */
 
 /*
  * Copyright (C) 2010-2021 ARM Limited or its affiliates. All rights reserved.
+ * Copyright (C) 2026 Arm Technology (China) Co., Ltd. All rights reserved.
  *
  * SPDX-License-Identifier: Apache-2.0
  *
@@ -62,39 +63,29 @@ ARM_DSP_ATTRIBUTE void arm_offset_q31(
     q31_t * pDst,
     uint32_t blockSize)
 {
-    uint32_t  blkCnt;           /* loop counters */
+    int32_t blkCnt;           /* loop counters */
     q31x4_t vecSrc;
 
     /* Compute 4 outputs at a time */
-    blkCnt = blockSize >> 2;
-    while (blkCnt > 0U)
-    {
+    blkCnt = (int32_t)blockSize;
+    do {
+        mve_pred16_t p0 = vctp32q(blkCnt);
         /*
          * C = A + offset
          * Add offset and then store the result in the destination buffer.
          */
-        vecSrc = vld1q(pSrc);
-        vst1q(pDst, vqaddq(vecSrc, offset));
+        vecSrc = vldrwq_z_s32(pSrc, p0);
+        vstrwq_p(pDst, vqaddq(vecSrc, offset), p0);
         /*
          * Decrement the blockSize loop counter
          */
-        blkCnt--;
+        blkCnt -= 4;
         /*
          * advance vector source and destination pointers
          */
         pSrc += 4;
         pDst += 4;
-    }
-    /*
-     * tail
-     */
-    blkCnt = blockSize & 3;
-    if (blkCnt > 0U)
-    {
-        mve_pred16_t p0 = vctp32q(blkCnt);
-        vecSrc = vld1q(pSrc);
-        vstrwq_p(pDst, vqaddq(vecSrc, offset), p0);
-    }
+    } while (blkCnt > 0);
 }
 
 #else
