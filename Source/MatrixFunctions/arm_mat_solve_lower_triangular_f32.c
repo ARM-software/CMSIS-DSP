@@ -301,7 +301,53 @@
     cols = dst -> numCols;
 
 
-    for(j=0; j < cols; j ++)
+    j=0;
+
+#if defined (ARM_MATH_LOOPUNROLL)
+
+    /* Loop unrolling: Compute 4 columns at a time.
+       Each value of the triangular matrix is loaded once for the 4 columns. */
+    for( ; j+3 < cols; j += 4)
+    {
+       for(i=0; i < n ; i++)
+       {
+          const float32_t *pB = &pA[i * cols + j];
+          float32_t *pOut = &pX[i * cols + j];
+          const float32_t *pXk;
+          float32_t tmp0 = pB[0];
+          float32_t tmp1 = pB[1];
+          float32_t tmp2 = pB[2];
+          float32_t tmp3 = pB[3];
+
+          lt_row = &pLT[n*i];
+
+          pXk = &pX[j];
+          for(k=0; k < i; k++)
+          {
+             const float32_t coef = lt_row[k];
+
+             tmp0 -= coef * pXk[0];
+             tmp1 -= coef * pXk[1];
+             tmp2 -= coef * pXk[2];
+             tmp3 -= coef * pXk[3];
+             pXk += cols;
+          }
+
+          if (lt_row[i]==0.0f)
+          {
+             return(ARM_MATH_SINGULAR);
+          }
+
+          pOut[0] = tmp0 / lt_row[i];
+          pOut[1] = tmp1 / lt_row[i];
+          pOut[2] = tmp2 / lt_row[i];
+          pOut[3] = tmp3 / lt_row[i];
+       }
+    }
+
+#endif /* #if defined (ARM_MATH_LOOPUNROLL) */
+
+    for( ; j < cols; j ++)
     {
        a_col = &pA[j];
 
