@@ -378,6 +378,128 @@ ARM_DSP_ATTRIBUTE arm_status arm_mat_mult_f64(
   return (status);
 }
 #else
+#if defined (ARM_MATH_LOOPUNROLL)
+
+/*
+ * Loop unrolling: Compute 4 columns of the output at a time.
+ * Each value of pSrcA is loaded once for the 4 columns.
+ * Only used when pSrcB has at least 4 columns.
+ */
+static NO_INLINE void arm_mat_mult_4cols_f64(
+  const arm_matrix_instance_f64 * pSrcA,
+  const arm_matrix_instance_f64 * pSrcB,
+        arm_matrix_instance_f64 * pDst)
+{
+  const float64_t *pInA = pSrcA->pData;          /* Input data matrix pointer A */
+  const float64_t *pInB;                         /* Input data matrix pointer B */
+  const float64_t *pIn1;                         /* Input data matrix pointer A */
+  float64_t *px = pDst->pData;                   /* Output data matrix pointer */
+  float64_t inA;                                 /* Temporary input value */
+  float64_t sum0, sum1, sum2, sum3;              /* Accumulators */
+  uint32_t numColsA = pSrcA->numCols;            /* Number of columns of input matrix A */
+  uint32_t numColsB = pSrcB->numCols;            /* Number of columns of input matrix B */
+  uint32_t row = pSrcA->numRows;                 /* Loop counter */
+  uint32_t col, colCnt;                          /* Loop counters */
+
+  /* row loop */
+  while (row > 0U)
+  {
+    /* Compute 4 columns at a time */
+    for (col = 0U; col + 4U <= numColsB; col += 4U)
+    {
+      sum0 = 0.0;
+      sum1 = 0.0;
+      sum2 = 0.0;
+      sum3 = 0.0;
+
+      pIn1 = pInA;
+      pInB = pSrcB->pData + col;
+      colCnt = numColsA;
+
+      while (colCnt > 0U)
+      {
+        /* c(m,p) = a(m,1) * b(1,p) + a(m,2) * b(2,p) + .... + a(m,n) * b(n,p) */
+
+        /* Perform the multiply-accumulates */
+        inA = *pIn1++;
+        sum0 += inA * pInB[0];
+        sum1 += inA * pInB[1];
+        sum2 += inA * pInB[2];
+        sum3 += inA * pInB[3];
+        pInB += numColsB;
+
+        /* Decrement loop counter */
+        colCnt--;
+      }
+
+      /* Store results in destination buffer */
+      *px++ = sum0;
+      *px++ = sum1;
+      *px++ = sum2;
+      *px++ = sum3;
+    }
+
+    /* Compute 2 columns when at least 2 columns are remaining */
+    if ((numColsB & 2U) != 0U)
+    {
+      sum0 = 0.0;
+      sum1 = 0.0;
+
+      pIn1 = pInA;
+      pInB = pSrcB->pData + col;
+      colCnt = numColsA;
+
+      while (colCnt > 0U)
+      {
+        /* Perform the multiply-accumulates */
+        inA = *pIn1++;
+        sum0 += inA * pInB[0];
+        sum1 += inA * pInB[1];
+        pInB += numColsB;
+
+        /* Decrement loop counter */
+        colCnt--;
+      }
+
+      /* Store results in destination buffer */
+      *px++ = sum0;
+      *px++ = sum1;
+      col += 2U;
+    }
+
+    /* Compute last column when the number of columns is odd */
+    if ((numColsB & 1U) != 0U)
+    {
+      sum0 = 0.0;
+
+      pIn1 = pInA;
+      pInB = pSrcB->pData + col;
+      colCnt = numColsA;
+
+      while (colCnt > 0U)
+      {
+        /* Perform the multiply-accumulate */
+        sum0 += *pIn1++ * *pInB;
+        pInB += numColsB;
+
+        /* Decrement loop counter */
+        colCnt--;
+      }
+
+      /* Store result in destination buffer */
+      *px++ = sum0;
+    }
+
+    /* Update pointer pInA to point to starting address of next row */
+    pInA += numColsA;
+
+    /* Decrement row loop counter */
+    row--;
+  }
+}
+
+#endif /* #if defined (ARM_MATH_LOOPUNROLL) */
+
 ARM_DSP_ATTRIBUTE arm_status arm_mat_mult_f64(
   const arm_matrix_instance_f64 * pSrcA,
   const arm_matrix_instance_f64 * pSrcB,
@@ -411,6 +533,16 @@ ARM_DSP_ATTRIBUTE arm_status arm_mat_mult_f64(
 #endif /* #ifdef ARM_MATH_MATRIX_CHECK */
 
   {
+#if defined (ARM_MATH_LOOPUNROLL)
+
+    if (numColsB >= 4U)
+    {
+      arm_mat_mult_4cols_f64(pSrcA, pSrcB, pDst);
+      return (ARM_MATH_SUCCESS);
+    }
+
+#endif /* #if defined (ARM_MATH_LOOPUNROLL) */
+
     /* The following loop performs the dot-product of each row in pSrcA with each column in pSrcB */
     /* row loop */
     do
