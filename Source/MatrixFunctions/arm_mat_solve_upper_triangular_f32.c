@@ -286,7 +286,53 @@ arm_status status;                             /* status of matrix inverse */
     n = dst->numRows;
     cols = dst->numCols;
 
-    for(j=0; j < cols; j ++)
+    j=0;
+
+#if defined (ARM_MATH_LOOPUNROLL)
+
+    /* Loop unrolling: Compute 4 columns at a time.
+       Each value of the triangular matrix is loaded once for the 4 columns. */
+    for( ; j+3 < cols; j += 4)
+    {
+       for(i=n-1; i >= 0 ; i--)
+       {
+          const float32_t *pB = &pA[i * cols + j];
+          float32_t *pOut = &pX[i * cols + j];
+          const float32_t *pXk;
+          float32_t tmp0 = pB[0];
+          float32_t tmp1 = pB[1];
+          float32_t tmp2 = pB[2];
+          float32_t tmp3 = pB[3];
+
+          ut_row = &pUT[n*i];
+
+          pXk = &pX[(n-1) * cols + j];
+          for(k=n-1; k > i; k--)
+          {
+             const float32_t coef = ut_row[k];
+
+             tmp0 -= coef * pXk[0];
+             tmp1 -= coef * pXk[1];
+             tmp2 -= coef * pXk[2];
+             tmp3 -= coef * pXk[3];
+             pXk -= cols;
+          }
+
+          if (ut_row[i]==0.0f)
+          {
+             return(ARM_MATH_SINGULAR);
+          }
+
+          pOut[0] = tmp0 / ut_row[i];
+          pOut[1] = tmp1 / ut_row[i];
+          pOut[2] = tmp2 / ut_row[i];
+          pOut[3] = tmp3 / ut_row[i];
+       }
+    }
+
+#endif /* #if defined (ARM_MATH_LOOPUNROLL) */
+
+    for( ; j < cols; j ++)
     {
        a_col = &pA[j];
 
