@@ -113,6 +113,38 @@ a double precision computation.
        ASSERT_SNR(output,ref,(float32_t)SNR_THRESHOLD);
     } 
 
+    void InterpolationTestsF32::test_spline_last_interval_f32()
+    {
+       const float32_t inpX[4] = {0.0f, 1.0f, 2.0f, 3.0f};
+       const float32_t inpY[4] = {0.0f, 1.0f, 2.0f, 3.0f};
+       float32_t *outp = output.ptr();
+       float32_t *buf = buffer.ptr();
+       float32_t *coef = splineCoefs.ptr();
+       arm_spline_instance_f32 S;
+
+       arm_spline_init_f32(&S, ARM_SPLINE_NATURAL, inpX, inpY, 4, coef, buf);
+
+       /* All the points are before the last sample. The array has the exact size
+          so that a memory checker can detect a read after the last point. */
+       for(uint32_t nb=1; nb <= 9; nb++)
+       {
+          float32_t *xq = new float32_t[nb];
+          for(uint32_t i=0; i < nb; i++)
+          {
+             xq[i] = 0.25f * (float32_t)i;
+          }
+
+          arm_spline_f32(&S, xq, outp, nb);
+          delete[] xq;
+
+          for(uint32_t i=0; i < nb; i++)
+          {
+             ASSERT_NEAR_EQ(outp[i],0.25f * (float32_t)i,1.0e-6f);
+          }
+       }
+
+       ASSERT_EMPTY_TAIL(output);
+    } 
 
     void InterpolationTestsF32::setUp(Testing::testID_t id,std::vector<Testing::param_t>& params,Client::PatternMgr *mgr)
     {
@@ -185,6 +217,12 @@ a double precision computation.
              buffer.create(2*3-1,InterpolationTestsF32::TEMP_SPLINE_F32_ID,mgr);
              output.create(30,InterpolationTestsF32::OUT_SAMPLES_F32_ID,mgr);
           break;
+
+          case TEST_SPLINE_LAST_INTERVAL_F32_6:
+             splineCoefs.create(3*(4-1),InterpolationTestsF32::COEFS_SPLINE_F32_ID,mgr);
+             buffer.create(2*4-1,InterpolationTestsF32::TEMP_SPLINE_F32_ID,mgr);
+             output.create(9,InterpolationTestsF32::OUT_SAMPLES_F32_ID,mgr);
+          return;
        }
       
 

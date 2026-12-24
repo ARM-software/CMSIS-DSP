@@ -991,6 +991,7 @@ group Root {
                 test_spline_f32 square:test_spline_square_f32
                 test_spline_f32 sin:test_spline_sine_f32
                 test_spline_f32 ramp:test_spline_ramp_f32
+                Spline points before the end:test_spline_last_interval_f32
               }
           }
 
