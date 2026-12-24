@@ -3,14 +3,15 @@
  * Title:        arm_lms_f32.c
  * Description:  Processing function for the floating-point LMS filter
  *
- * $Date:        23 April 2021
- * $Revision:    V1.9.0
+ * $Date:        24 December 2026
+ * $Revision:    V1.9.1
  *
  * Target Processor: Cortex-M and Cortex-A cores
  * -------------------------------------------------------------------- */
 
 /*
  * Copyright (C) 2010-2021 ARM Limited or its affiliates. All rights reserved.
+ * Copyright (C) 2026 Arm Technology (China) Co., Ltd. All rights reserved.
  *
  * SPDX-License-Identifier: Apache-2.0
  *
@@ -164,6 +165,158 @@
   @param[out]    pErr       points to the block of error data
   @param[in]     blockSize  number of samples to process
  */
+#if defined(ARM_MATH_MVEF) && !defined(ARM_MATH_AUTOVECTORIZE)
+
+#include "arm_helium_utils.h"
+
+ ARM_DSP_ATTRIBUTE void arm_lms_f32(
+  const arm_lms_instance_f32 * S,
+  const float32_t * pSrc,
+        float32_t * pRef,
+        float32_t * pOut,
+        float32_t * pErr,
+        uint32_t blockSize)
+{
+  float32_t *pState = S->pState;                 /* State pointer */
+  float32_t *pCoeffs = S->pCoeffs;               /* Coefficient pointer */
+  float32_t *pStateCurnt;                        /* Points to the current sample of the state */
+  float32_t *px, *pb;                            /* Temporary pointers for state and coefficient buffers */
+  float32_t mu = S->mu;                          /* Adaptive factor */
+  uint32_t numTaps = S->numTaps;                 /* Number of filter coefficients in the filter */
+
+  uint32_t blkCnt;                               /* Loop counters */
+  int32_t tapCnt;                                /* Loop counters */
+  float32_t sum, e, d;                           /* accumulator, error, reference data sample */
+  float32_t w = 0.0f;                            /* weight factor */
+
+  float32x4_t tempV, sumV, xV, bV;
+
+  e = 0.0f;
+  d = 0.0f;
+
+  /* S->pState points to state array which contains previous frame (numTaps - 1) samples */
+  /* pStateCurnt points to the location where the new input data should be written */
+  pStateCurnt = &(S->pState[(numTaps - 1U)]);
+
+  blkCnt = blockSize;
+
+  while (blkCnt > 0U)
+  {
+    /* Copy the new input sample into the state buffer */
+    *pStateCurnt++ = *pSrc++;
+
+    /* Initialize pState pointer */
+    px = pState;
+
+    /* Initialize coeff pointer */
+    pb = (pCoeffs);
+
+    /* Set the accumulator to zero */
+    sum = 0.0f;
+    sumV = vdupq_n_f32(0.0);
+    /* Process 4 taps at a time. */
+    tapCnt = (int32_t) numTaps;
+    do
+    {
+        mve_pred16_t p0 = vctp32q(tapCnt);
+
+        xV = vldrwq_z_f32(px, p0);
+        bV = vldrwq_z_f32(pb, p0);
+        sumV = vfmaq_m(sumV, xV, bV, p0);
+
+        px += 4;
+        pb += 4;
+        /*
+          * Decrement the loop counter
+          */
+        tapCnt -= 4;
+    } while (tapCnt > 0);
+
+    sum = vecAddAcrossF32Mve(sumV);
+
+    /* The result in the accumulator, store in the destination buffer. */
+    *pOut++ = sum;
+
+    /* Compute and store error */
+    d = (float32_t) (*pRef++);
+    e = d - sum;
+    *pErr++ = e;
+
+    /* Calculation of Weighting factor for the updating filter coefficients */
+    w = e * mu;
+
+    /* Initialize pState pointer */
+    px = pState;
+
+    /* Initialize coeff pointer */
+    pb = (pCoeffs);
+
+    /* Process 4 taps at a time. */
+    tapCnt = (int32_t) numTaps;
+    do {
+        mve_pred16_t p0 = vctp32q(tapCnt);
+        /*
+          * Perform the multiply-accumulate
+          */
+        xV = vldrwq_f32(px);
+        bV = vldrwq_f32(pb);
+        px += 4;
+
+        bV = vfmaq(bV, xV, w);
+
+        vstrwq_p_f32(pb, bV, p0);
+        pb += 4;
+
+        /*
+          * Decrement the loop counter
+          */
+        tapCnt -= 4;
+
+    } while (tapCnt > 0);
+
+    /*
+      * Advance state pointer by 1 for the next sample
+      */
+    pState = pState + 1;
+    /*
+      * Decrement the loop counter
+      */
+    blkCnt--;
+  }
+
+  /*
+    * Processing is complete. Now copy the last numTaps - 1 samples to the
+    * start of the state buffer. This prepares the state buffer for the
+    * next function call.
+    */
+
+  /*
+    * Points to the start of the pState buffer
+    */
+  pStateCurnt = S->pState;
+
+  /* Process 4 taps at a time for (numTaps - 1U) samples copy */
+  tapCnt = (int32_t) (numTaps - 1U);
+
+  if (tapCnt > 0)
+  {
+      /* copy data */
+      do {
+          mve_pred16_t p0 = vctp32q(tapCnt);
+
+          tempV = vldrwq_f32(pState);
+          vstrwq_p_f32(pStateCurnt, tempV, p0);
+          pState += 4;
+          pStateCurnt += 4;
+
+          /* Decrement the loop counter */
+          tapCnt -= 4;
+      } while (tapCnt > 0);
+  }
+
+}
+#else
+
 #if defined(ARM_MATH_NEON)
 ARM_DSP_ATTRIBUTE void arm_lms_f32(
   const arm_lms_instance_f32 * S,
@@ -529,7 +682,7 @@ ARM_DSP_ATTRIBUTE void arm_lms_f32(
 
 }
 #endif /* #if defined(ARM_MATH_NEON) */
-
+#endif /* defined(ARM_MATH_MVEF) && !defined(ARM_MATH_AUTOVECTORIZE) */
 /**
   @} end of LMS group
  */

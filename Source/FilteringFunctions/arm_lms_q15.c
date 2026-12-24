@@ -3,14 +3,15 @@
  * Title:        arm_lms_q15.c
  * Description:  Processing function for Q15 LMS filter
  *
- * $Date:        23 April 2021
- * $Revision:    V1.9.0
+ * $Date:        24 December 2026
+ * $Revision:    V1.9.1
  *
  * Target Processor: Cortex-M and Cortex-A cores
  * -------------------------------------------------------------------- */
 
 /*
  * Copyright (C) 2010-2021 ARM Limited or its affiliates. All rights reserved.
+ * Copyright (C) 2026 Arm Technology (China) Co., Ltd. All rights reserved.
  *
  * SPDX-License-Identifier: Apache-2.0
  *
@@ -60,6 +61,187 @@
                    In this filter, filter coefficients are updated for each sample and
                    the updation of filter coefficients are saturted.
  */
+#if defined(ARM_MATH_MVEF) && !defined(ARM_MATH_AUTOVECTORIZE)
+
+#include "arm_helium_utils.h"
+
+ARM_DSP_ATTRIBUTE void arm_lms_q15(
+  const arm_lms_instance_q15 * S,
+  const q15_t * pSrc,
+        q15_t * pRef,
+        q15_t * pOut,
+        q15_t * pErr,
+        uint32_t blockSize)
+{
+        q15_t *pState = S->pState;                     /* State pointer */
+        q15_t *pCoeffs = S->pCoeffs;                   /* Coefficient pointer */
+        q15_t *pStateCurnt;                            /* Points to the current sample of the state */
+        q15_t *px, *pb;                                /* Temporary pointers for state and coefficient buffers */
+        q15_t mu = S->mu;                              /* Adaptive factor */
+        uint32_t numTaps = S->numTaps;                 /* Number of filter coefficients in the filter */
+        uint32_t tapCnt, blkCnt;                       /* Loop counters */
+        q63_t acc;                                     /* Accumulator */
+        q15_t e = 0;                                   /* Error of data sample */
+        q15x8_t tempV, xV, bV;                         /* Temporary vector for state and coefficient */
+        q15_t alpha;                                   /* Intermediate constant for taps update */
+        int32_t lShift = (15 - (int32_t) S->postShift);       /*  Post shift  */
+
+  /* S->pState points to buffer which contains previous frame (numTaps - 1) samples */
+  /* pStateCurnt points to the location where the new input data should be written */
+  pStateCurnt = &(S->pState[(numTaps - 1U)]);
+
+  /* initialise loop count */
+  blkCnt = blockSize;
+
+  while (blkCnt > 0U)
+  {
+    /* Copy the new input sample into the state buffer */
+    *pStateCurnt++ = *pSrc++;
+
+    /* Initialize pState pointer */
+    px = pState;
+
+    /* Initialize coefficient pointer */
+    pb = pCoeffs;
+
+    /* Set the accumulator to zero */
+    acc = 0;
+
+    tapCnt = numTaps >> 3;
+    while (tapCnt > 0U)
+    {
+        /*
+          * Perform the multiply-accumulate
+          */
+        xV = vldrhq_s16(px);
+        bV = vldrhq_s16(pb);
+        acc = vmlaldavaq(acc, xV, bV);
+        px += 8;
+        pb += 8;
+        /*
+          * Decrement the loop counter
+          */
+        tapCnt--;
+    }
+
+    /*
+      * tail (will be merged thru tail predication)
+      */
+    tapCnt = numTaps & 0x7U;
+    if (tapCnt > 0U)
+    {
+        mve_pred16_t p0 = vctp16q(tapCnt);
+        xV = vldrhq_z_s16(px, p0);
+        bV = vldrhq_z_s16(pb, p0);
+        acc = vmlaldavaq_p(acc, xV, bV, p0);
+    }
+  
+    /*
+      * Store in the destination buffer.
+      */
+    acc = MVE_ASRL_SAT16(acc, lShift);
+    *pOut++ = (q15_t) acc;
+    /*
+      * Compute and store error
+      */
+    e = *pRef++ - (q15_t) acc;
+    *pErr++ = (q15_t) e;
+    /*
+      * Compute alpha i.e. intermediate constant for taps update
+      */
+    alpha = (q15_t) ((q31_t)(e * mu) >> 15);
+    /*
+      * Initialize pState pointer
+      */
+    px = pState;
+    /*
+      * Initialize coeff pointer
+      */
+    pb = (pCoeffs);
+
+    /* Process 8 taps at a time. */
+    tapCnt = numTaps >> 3;
+
+    /*
+      * Update filter coefficients
+      */
+    while (tapCnt > 0U)
+    {
+        /*
+          * Perform the multiply-accumulate
+          */
+        xV = vldrhq_s16(px);
+        bV = vldrhq_s16(pb);
+
+        bV = vqdmlahq_n_s16(bV, xV, alpha);
+
+        vstrhq_s16(pb, bV);
+        pb += 8;
+        px += 8;
+        /*
+          * Decrement the loop counter
+          */
+        tapCnt--;
+    }
+
+    tapCnt = numTaps & 0x7U;
+    if (tapCnt > 0U)
+    {
+        mve_pred16_t p0 = vctp16q(tapCnt);
+        /*
+          * Perform the multiply-accumulate
+          */
+        xV = vldrhq_s16(px);
+        bV = vldrhq_s16(pb);
+        bV = vqdmlahq_n_s16(bV, xV, alpha);
+        vstrhq_p_s16(pb, bV, p0);
+    }
+    /*
+      * Advance state pointer by 1 for the next sample
+      */
+    pState = pState + 1;
+    /*
+      * Decrement the loop counter
+      */
+    blkCnt--;
+
+  }
+
+  /*
+    * Processing is complete. Now copy the last numTaps - 1 samples to the
+    * start of the state buffer. This prepares the state buffer for the
+    * next function call.
+    */
+
+  /*
+    * Points to the start of the pState buffer
+    */
+  pStateCurnt = S->pState;
+
+  tapCnt = (numTaps - 1U) >> 3U;
+  while (tapCnt > 0U)
+  {
+      tempV = vldrhq_s16(pState);
+      vstrhq_s16(pStateCurnt, tempV);
+      pState += 8;
+      pStateCurnt += 8;
+
+      tapCnt--;
+  }
+
+  tapCnt = (numTaps - 1U) & 0x7U;
+  if (tapCnt > 0U)
+  {
+      mve_pred16_t p0 = vctp16q(tapCnt);
+
+      tempV = vldrhq_s16(pState);
+      vstrhq_p_s16(pStateCurnt, tempV, p0);
+  }
+
+}
+
+
+#else
 
 ARM_DSP_ATTRIBUTE void arm_lms_q15(
   const arm_lms_instance_q15 * S,
@@ -258,6 +440,8 @@ ARM_DSP_ATTRIBUTE void arm_lms_q15(
   }
 
 }
+
+#endif /* defined(ARM_MATH_MVEF) && !defined(ARM_MATH_AUTOVECTORIZE) */
 
 /**
   @} end of LMS group
