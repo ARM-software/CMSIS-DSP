@@ -705,7 +705,8 @@ ARM_DSP_ATTRIBUTE arm_status arm_mat_mult_q7(const arm_matrix_instance_q7 *pSrcA
     uint16_t numColsB = pSrcB->numCols;           /* number of columns of input matrix B */
     uint16_t numColsA = pSrcA->numCols;           /* number of columns of input matrix A */
     uint16_t numRowsA = pSrcA->numRows;           /* number of rows of input matrix A    */
-    uint16_t col, i = 0U, row = numRowsA, colCnt; /* loop counters */
+    uint32_t i = 0U;
+    uint16_t col, row = numRowsA, colCnt; /* loop counters */
     arm_status status;                            /* status of matrix multiplication */
 
     (void)pState;
