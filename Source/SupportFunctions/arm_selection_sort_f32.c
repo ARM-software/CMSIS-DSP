@@ -71,6 +71,11 @@ ARM_DSP_ATTRIBUTE void arm_selection_sort_f32(
 
     float32_t * pA;
 
+    if(blockSize == 0U)
+    {
+        return;
+    }
+
     if(pSrc != pDst) // out-of-place
     {
         memcpy(pDst, pSrc, blockSize*sizeof(float32_t) );
@@ -80,7 +85,7 @@ ARM_DSP_ATTRIBUTE void arm_selection_sort_f32(
         pA = pSrc;
 
     /*  Move the boundary one element to the right */
-    for (i=0; i<blockSize-1; i++)
+    for (i=0; i + 1U < blockSize; i++)
     {
         /* Initialize the minimum/maximum as the first element */
         k = i;

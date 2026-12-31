@@ -72,6 +72,11 @@ ARM_DSP_ATTRIBUTE void arm_bubble_sort_f32(
     float32_t * pA;
     float32_t temp;
 
+    if(blockSize == 0U)
+    {
+        return;
+    }
+
     if(pSrc != pDst) // out-of-place
     {
 	memcpy(pDst, pSrc, blockSize*sizeof(float32_t) );
@@ -79,6 +84,11 @@ ARM_DSP_ATTRIBUTE void arm_bubble_sort_f32(
     }
     else
 	pA = pSrc;
+
+    if(blockSize < 2U)
+    {
+        return;
+    }
 
     while(swapped==1) // If nothing has been swapped after one loop stop
     {
