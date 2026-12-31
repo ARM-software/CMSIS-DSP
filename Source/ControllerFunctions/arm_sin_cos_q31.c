@@ -66,7 +66,7 @@ ARM_DSP_ATTRIBUTE void arm_sin_cos_q31(
   indexC = (indexS + 128) & 0x1ff;
 
   /* Calculation of fractional value */
-  fract = (theta - (indexS << CONTROLLER_Q31_SHIFT)) << 8;
+  fract = (q31_t)(((uint32_t)theta - ((uint32_t)indexS << CONTROLLER_Q31_SHIFT)) << 8);
 
   /* Read two nearest values of input value from the cos & sin tables */
   f1 =  sinTable_q31[indexC  ];
@@ -78,9 +78,9 @@ ARM_DSP_ATTRIBUTE void arm_sin_cos_q31(
   Df = f2 - f1;   /* delta between the values of the functions */
 
   temp = Dn * ((q63_t)d1 + d2);
-  temp = temp - ((q63_t)Df << 32);
+  temp = temp - (q63_t)((uint64_t)(q63_t)Df << 32);
   temp = (q63_t)fract * (temp >> 31);
-  temp = temp + ((3 * (q63_t)Df << 31) - (d2 + ((q63_t)d1 << 1)) * Dn);
+  temp = temp + ((q63_t)((uint64_t)(3 * (q63_t)Df) << 31) - (d2 + (q63_t)((uint64_t)(q63_t)d1 << 1)) * Dn);
   temp = (q63_t)fract * (temp >> 31);
   temp = temp + (q63_t)d1 * Dn;
   temp = (q63_t)fract * (temp >> 31);
@@ -96,9 +96,9 @@ ARM_DSP_ATTRIBUTE void arm_sin_cos_q31(
 
   Df = f2 - f1; // delta between the values of the functions
   temp = Dn * ((q63_t)d1 + d2);
-  temp = temp - ((q63_t)Df << 32);
+  temp = temp - (q63_t)((uint64_t)(q63_t)Df << 32);
   temp = (q63_t)fract * (temp >> 31);
-  temp = temp + ((3 * (q63_t)Df << 31) - (d2 + ((q63_t)d1 << 1)) * Dn);
+  temp = temp + ((q63_t)((uint64_t)(3 * (q63_t)Df) << 31) - (d2 + (q63_t)((uint64_t)(q63_t)d1 << 1)) * Dn);
   temp = (q63_t)fract * (temp >> 31);
   temp = temp + (q63_t)d1 * Dn;
   temp = (q63_t)fract * (temp >> 31);
