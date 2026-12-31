@@ -80,10 +80,15 @@ ARM_DSP_ATTRIBUTE arm_status arm_conv_partial_opt_q7(
         q7_t out0, out1, out2, out3;                   /* Temporary variables */
 
   /* Check for range of output samples to be calculated */
-  if ((firstIndex + numPoints) > ((srcALen + (srcBLen - 1U))))
+  if ((srcALen == 0U) || (srcBLen == 0U) ||
+      (((uint64_t)firstIndex + (uint64_t)numPoints) > ((uint64_t)srcALen + (uint64_t)srcBLen - 1ULL)))
   {
     /* Set status as ARM_MATH_ARGUMENT_ERROR */
     status = ARM_MATH_ARGUMENT_ERROR;
+  }
+  else if (numPoints == 0U)
+  {
+    status = ARM_MATH_SUCCESS;
   }
   else
   {
