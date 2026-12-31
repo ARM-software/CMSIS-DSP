@@ -91,10 +91,15 @@ ARM_DSP_ATTRIBUTE arm_status arm_conv_partial_fast_opt_q15(
 #endif
 
   /* Check for range of output samples to be calculated */
-  if ((firstIndex + numPoints) > ((srcALen + (srcBLen - 1U))))
+  if ((srcALen == 0U) || (srcBLen == 0U) ||
+      (((uint64_t)firstIndex + (uint64_t)numPoints) > ((uint64_t)srcALen + (uint64_t)srcBLen - 1ULL)))
   {
     /* Set status as ARM_MATH_ARGUMENT_ERROR */
     status = ARM_MATH_ARGUMENT_ERROR;
+  }
+  else if (numPoints == 0U)
+  {
+    status = ARM_MATH_SUCCESS;
   }
   else
   {

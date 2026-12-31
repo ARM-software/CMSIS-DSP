@@ -113,10 +113,15 @@ ARM_DSP_ATTRIBUTE arm_status arm_conv_partial_f32(
 #endif
 
   /* Check for range of output samples to be calculated */
-  if ((firstIndex + numPoints) > ((srcALen + (srcBLen - 1U))))
+  if ((srcALen == 0U) || (srcBLen == 0U) ||
+      (((uint64_t)firstIndex + (uint64_t)numPoints) > ((uint64_t)srcALen + (uint64_t)srcBLen - 1ULL)))
   {
     /* Set status as ARM_MATH_ARGUMENT_ERROR */
     status = ARM_MATH_ARGUMENT_ERROR;
+  }
+  else if (numPoints == 0U)
+  {
+    status = ARM_MATH_SUCCESS;
   }
   else
   {
@@ -641,19 +646,25 @@ ARM_DSP_ATTRIBUTE arm_status arm_conv_partial_f32(
   const float32_t *pIn1 = pSrcA;                       /* InputA pointer */
   const float32_t *pIn2 = pSrcB;                       /* InputB pointer */
         float32_t sum;                                 /* Accumulator */
-        uint32_t i, j;                                 /* Loop counters */
+        uint32_t i, j, k;                              /* Loop counters */
         arm_status status;                             /* Status of Partial convolution */
   /* Check for range of output samples to be calculated */
-  if ((firstIndex + numPoints) > ((srcALen + (srcBLen - 1U))))
+  if ((srcALen == 0U) || (srcBLen == 0U) ||
+      (((uint64_t)firstIndex + (uint64_t)numPoints) > ((uint64_t)srcALen + (uint64_t)srcBLen - 1ULL)))
   {
     /* Set status as ARM_MATH_ARGUMENT_ERROR */
     status = ARM_MATH_ARGUMENT_ERROR;
   }
+  else if (numPoints == 0U)
+  {
+    status = ARM_MATH_SUCCESS;
+  }
   else
   {
     /* Loop to calculate convolution for output length number of values */
-    for (i = firstIndex; i <= (firstIndex + numPoints - 1); i++)
+    for (k = 0U; k < numPoints; k++)
     {
+      i = firstIndex + k;
       /* Initialize sum with zero to carry on MAC operations */
       sum = 0.0f;
 
