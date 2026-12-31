@@ -344,7 +344,8 @@ ARM_DSP_ATTRIBUTE void arm_mat_vec_mult_q15(const arm_matrix_instance_q15 *pSrcM
     const q15_t *pInA4;      /* input data matrix pointer A of Q15 type */
     const q15_t *pInVec;     /* input data matrix pointer B of Q15 type */
     q15_t *px;               /* Temporary output data matrix pointer */
-    uint16_t i, row, colCnt; /* loop counters */
+    uint32_t i;
+    uint16_t row, colCnt; /* loop counters */
     q31_t matData, matData2, vecData, vecData2;
 
 
