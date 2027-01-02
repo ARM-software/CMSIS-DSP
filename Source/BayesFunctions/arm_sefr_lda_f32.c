@@ -79,35 +79,49 @@ ARM_DSP_ATTRIBUTE arm_status arm_sefr_lda_f32(const arm_sefr_instance_f32 *S,
   float32_t *Y = Lt + K * K;          /* intermediate solve */
   float32_t *n = Y + K * K;           /* class counts */
   float32_t *z = n + K;               /* scores of one sample, then one weight column */
-  arm_matrix_instance_f32 mM, mC, mL, mLt, mY;
+  arm_matrix_instance_f32 mW, mM, mC, mL, mLt, mY;
   const float32_t N = (float32_t)numSamples;
   float32_t trace = 0.0f, ridge, added = 0.0f;
   uint32_t i, j, k, l;
   arm_status status = ARM_MATH_SUCCESS;
 
   /* One pass (Welford): running class means of the scores and the pooled within-class scatter. */
+  arm_mat_init_f32(&mW, (uint16_t)K, (uint16_t)d, S->pWeights);
   arm_fill_f32(0.0f, M, 2U * K * K);
   arm_fill_f32(0.0f, n, K);
   for (i = 0U; i < numSamples; i++)
   {
     float32_t *m;
+    float32_t inv_nk;
     k = pLabels[i];
     if (k >= K)
     {
       return ARM_MATH_ARGUMENT_ERROR;
     }
     m = M + k * K;
-    (void)arm_sefr_predict_f32(S, pSrc + i * d, z);
+    /* Compute class scores directly without the discarded argmax in arm_sefr_predict_f32. */
+    arm_mat_vec_mult_f32(&mW, pSrc + i * d, z);
+    arm_add_f32(z, S->pBias, z, K);
     n[k] += 1.0f;
-    /* L, Lt and Y are free until the solve, so they hold per-sample temporaries here. */
-    arm_sub_f32(z, m, L, K);                   /* z - old mean */
-    arm_scale_f32(L, 1.0f / n[k], Lt, K);
-    arm_add_f32(m, Lt, m, K);                  /* new mean */
-    arm_sub_f32(z, m, Lt, K);                  /* z - new mean */
+    inv_nk = 1.0f / n[k];
+    /* L and Lt are free until the solve, so they hold per-sample deltas here. */
     for (l = 0U; l < K; l++)
     {
-      arm_scale_f32(Lt, L[l], Y, K);
-      arm_add_f32(C + l * K, Y, C + l * K, K);
+      float32_t d0 = z[l] - m[l];
+      float32_t ml = m[l] + d0 * inv_nk;
+      m[l] = ml;
+      L[l] = d0;
+      Lt[l] = z[l] - ml;
+    }
+    /* Cholesky reads only the lower triangle (j <= l) of C before C is overwritten. */
+    for (l = 0U; l < K; l++)
+    {
+      float32_t scale = L[l];
+      float32_t *cRow = C + l * K;
+      for (j = 0U; j <= l; j++)
+      {
+        cRow[j] += Lt[j] * scale;
+      }
     }
   }
   for (k = 0U; k < K; k++)
@@ -117,10 +131,17 @@ ARM_DSP_ATTRIBUTE arm_status arm_sefr_lda_f32(const arm_sefr_instance_f32 *S,
       return ARM_MATH_ARGUMENT_ERROR;
     }
   }
-  arm_scale_f32(C, 1.0f / N, C, K * K);
-  for (k = 0U; k < K; k++)
   {
-    trace += C[k * K + k];
+    const float32_t invN = 1.0f / N;
+    for (l = 0U; l < K; l++)
+    {
+      float32_t *cRow = C + l * K;
+      for (j = 0U; j <= l; j++)
+      {
+        cRow[j] *= invN;
+      }
+      trace += cRow[l];
+    }
   }
 
   /* Solve C A^T = M^T with C = L L^T. */
@@ -174,15 +195,50 @@ ARM_DSP_ATTRIBUTE arm_status arm_sefr_lda_f32(const arm_sefr_instance_f32 *S,
   }
   arm_copy_f32(z, S->pBias, K);
 
-  /* W <- A W, one weight column at a time, so no K x d temporary is needed. */
-  for (j = 0U; j < d; j++)
+  /* W <- A W using transposed A in free buffer L and 4-column blocking in free Lt when K >= 4. */
+  (void)arm_mat_trans_f32(&mC, &mL);
+  j = 0U;
+  if (K >= 4U)
+  {
+    for (; j + 3U < d; j += 4U)
+    {
+      for (k = 0U; k < K; k++)
+      {
+        const float32_t *aRow = L + k * K;
+        float32_t s0 = 0.0f, s1 = 0.0f, s2 = 0.0f, s3 = 0.0f;
+        for (l = 0U; l < K; l++)
+        {
+          float32_t akl = aRow[l];
+          const float32_t *wRow = S->pWeights + l * d + j;
+          s0 += akl * wRow[0];
+          s1 += akl * wRow[1];
+          s2 += akl * wRow[2];
+          s3 += akl * wRow[3];
+        }
+        Lt[0U * K + k] = s0;
+        Lt[1U * K + k] = s1;
+        Lt[2U * K + k] = s2;
+        Lt[3U * K + k] = s3;
+      }
+      for (k = 0U; k < K; k++)
+      {
+        float32_t *wRow = S->pWeights + k * d + j;
+        wRow[0] = Lt[0U * K + k];
+        wRow[1] = Lt[1U * K + k];
+        wRow[2] = Lt[2U * K + k];
+        wRow[3] = Lt[3U * K + k];
+      }
+    }
+  }
+  for (; j < d; j++)
   {
     for (k = 0U; k < K; k++)
     {
+      const float32_t *aRow = L + k * K;
       float32_t s = 0.0f;
       for (l = 0U; l < K; l++)
       {
-        s += C[l * K + k] * S->pWeights[l * d + j];
+        s += aRow[l] * S->pWeights[l * d + j];
       }
       z[k] = s;
     }
