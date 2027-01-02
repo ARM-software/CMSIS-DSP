@@ -409,14 +409,48 @@ ARM_DSP_ATTRIBUTE arm_status arm_mat_cholesky_f32(
 
     for(i=0 ; i < n ; i++)
     {
-       for(j=i ; j < n ; j++)
+       const float32_t *pGi = &pG[i * n];
+       j = i;
+#if defined (ARM_MATH_LOOPUNROLL)
+       if (i > 0)
        {
-          pG[j * n + i] = pA[j * n + i];
+          for(; j + 3 < n ; j += 4)
+          {
+             const float32_t *pGj0 = &pG[j * n];
+             const float32_t *pGj1 = pGj0 + n;
+             const float32_t *pGj2 = pGj1 + n;
+             const float32_t *pGj3 = pGj2 + n;
+             float32_t sum0 = pA[(j + 0) * n + i];
+             float32_t sum1 = pA[(j + 1) * n + i];
+             float32_t sum2 = pA[(j + 2) * n + i];
+             float32_t sum3 = pA[(j + 3) * n + i];
+
+             for(k=0; k < i ; k++)
+             {
+                float32_t gik = pGi[k];
+                sum0 = sum0 - gik * pGj0[k];
+                sum1 = sum1 - gik * pGj1[k];
+                sum2 = sum2 - gik * pGj2[k];
+                sum3 = sum3 - gik * pGj3[k];
+             }
+
+             pG[(j + 0) * n + i] = sum0;
+             pG[(j + 1) * n + i] = sum1;
+             pG[(j + 2) * n + i] = sum2;
+             pG[(j + 3) * n + i] = sum3;
+          }
+       }
+#endif
+       for(; j < n ; j++)
+       {
+          const float32_t *pGj = &pG[j * n];
+          float32_t sum = pA[j * n + i];
 
           for(k=0; k < i ; k++)
           {
-             pG[j * n + i] = pG[j * n + i] - pG[i * n + k] * pG[j * n + k];
+             sum = sum - pGi[k] * pGj[k];
           }
+          pG[j * n + i] = sum;
        }
 
        if (pG[i * n + i] <= 0.0f)
