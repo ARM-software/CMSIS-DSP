@@ -37,69 +37,53 @@ static void stage_rfft_f64(
         float64_t * pOut)
 {
         uint32_t  k;                                /* Loop Counter */
+        uint32_t  half;                             /* Symmetric pair counter */
         float64_t twR, twI;                         /* RFFT Twiddle coefficients */
   const float64_t * pCoeff = S->pTwiddleRFFT;       /* Points to RFFT Twiddle factors */
-  const float64_t *pA = p;                          /* increasing pointer */
-  const float64_t *pB = p;                          /* decreasing pointer */
+  const float64_t * pA = p;                         /* increasing pointer */
+  const float64_t * pB;                             /* decreasing pointer */
+        float64_t * pOutLo = pOut;                  /* increasing output pointer */
+        float64_t * pOutHi;                         /* decreasing output pointer */
         float64_t xAR, xAI, xBR, xBI;               /* temporary variables */
-        float64_t t1a, t1b;                         /* temporary variables */
+        float64_t sumR, t1a, t1b;                   /* temporary variables */
         float64_t p0, p1, p2, p3;                   /* temporary variables */
 
-
-   k = (S->Sint).fftLen - 1;
+   k = (S->Sint).fftLen - 1U;
 
    /* Pack first and last sample of the frequency domain together */
-
-   xBR = pB[0];
-   xBI = pB[1];
    xAR = pA[0];
    xAI = pA[1];
 
-   twR = *pCoeff++ ;
-   twI = *pCoeff++ ;
-
    // U1 = XA(1) + XB(1); % It is real
-   t1a = xBR + xAR  ;
+   t1a = xAR + xAR;
 
    // U2 = XB(1) - XA(1); % It is imaginary
-   t1b = xBI + xAI  ;
+   t1b = xAI + xAI;
 
-   // real(tw * (xB - xA)) = twR * (xBR - xAR) - twI * (xBI - xAI);
-   // imag(tw * (xB - xA)) = twI * (xBR - xAR) + twR * (xBI - xAI);
-   *pOut++ = 0.5 * ( t1a + t1b );
-   *pOut++ = 0.5 * ( t1a - t1b );
+   pOutLo[0] = 0.5 * (t1a + t1b);
+   pOutLo[1] = 0.5 * (t1a - t1b);
 
-   // XA(1) = 1/2*( U1 - imag(U2) +  i*( U1 +imag(U2) ));
-   pB  = p + 2*k;
-   pA += 2;
+   pCoeff += 2U;
+   pA += 2U;
+   pB = p + 2U * k;
+   pOutLo += 2U;
+   pOutHi = pOut + 2U * k;
 
-   do
+   /* Fold symmetric bin pairs (m, M - m) using tw[M - m] = (twR, -twI) across twiddleCoefF64_rfft_* */
+   half = ((S->Sint).fftLen >> 1U) - 1U;
+   while (half > 0U)
    {
-      /*
-         function X = my_split_rfft(X, ifftFlag)
-         % X is a series of real numbers
-         L  = length(X);
-         XC = X(1:2:end) +i*X(2:2:end);
-         XA = fft(XC);
-         XB = conj(XA([1 end:-1:2]));
-         TW = i*exp(-2*pi*i*[0:L/2-1]/L).';
-         for l = 2:L/2
-            XA(l) = 1/2 * (XA(l) + XB(l) + TW(l) * (XB(l) - XA(l)));
-         end
-         XA(1) = 1/2* (XA(1) + XB(1) + TW(1) * (XB(1) - XA(1))) + i*( 1/2*( XA(1) + XB(1) + i*( XA(1) - XB(1))));
-         X = XA;
-      */
-
-      xBI = pB[1];
-      xBR = pB[0];
       xAR = pA[0];
       xAI = pA[1];
+      xBR = pB[0];
+      xBI = pB[1];
 
-      twR = *pCoeff++;
-      twI = *pCoeff++;
+      twR = pCoeff[0];
+      twI = pCoeff[1];
 
-      t1a = xBR - xAR ;
-      t1b = xBI + xAI ;
+      sumR = xAR + xBR;
+      t1a = xBR - xAR;
+      t1b = xBI + xAI;
 
       // real(tw * (xB - xA)) = twR * (xBR - xAR) - twI * (xBI - xAI);
       // imag(tw * (xB - xA)) = twI * (xBR - xAR) + twR * (xBI - xAI);
@@ -108,13 +92,23 @@ static void stage_rfft_f64(
       p2 = twR * t1b;
       p3 = twI * t1b;
 
-      *pOut++ = 0.5 * (xAR + xBR + p0 + p3 ); //xAR
-      *pOut++ = 0.5 * (xAI - xBI + p1 - p2 ); //xAI
+      pOutLo[0] = 0.5 * ((sumR + p0) + p3);
+      pOutLo[1] = 0.5 * (((xAI - xBI) + p1) - p2);
 
-      pA += 2;
-      pB -= 2;
-      k--;
-   } while (k > 0U);
+      pOutHi[0] = 0.5 * ((sumR - p0) - p3);
+      pOutHi[1] = 0.5 * (((xBI - xAI) + p1) - p2);
+
+      pA += 2U;
+      pB -= 2U;
+      pCoeff += 2U;
+      pOutLo += 2U;
+      pOutHi -= 2U;
+      half--;
+   }
+
+   /* Midpoint bin m = M / 2 where pA == pB and tw = (1.0, 0.0) */
+   pOutLo[0] = pA[0];
+   pOutLo[1] = 0.0 - pA[1];
 }
 
 /* Prepares data for inverse cfft */
@@ -124,41 +118,45 @@ static void merge_rfft_f64(
         float64_t * pOut)
 {
         uint32_t  k;                                /* Loop Counter */
+        uint32_t  half;                             /* Symmetric pair counter */
         float64_t twR, twI;                         /* RFFT Twiddle coefficients */
-  const float64_t *pCoeff = S->pTwiddleRFFT;        /* Points to RFFT Twiddle factors */
-  const float64_t *pA = p;                          /* increasing pointer */
-  const float64_t *pB = p;                          /* decreasing pointer */
+  const float64_t * pCoeff = S->pTwiddleRFFT;       /* Points to RFFT Twiddle factors */
+  const float64_t * pA = p;                         /* increasing pointer */
+  const float64_t * pB;                             /* decreasing pointer */
+        float64_t * pOutLo = pOut;                  /* increasing output pointer */
+        float64_t * pOutHi;                         /* decreasing output pointer */
         float64_t xAR, xAI, xBR, xBI;               /* temporary variables */
-        float64_t t1a, t1b, r, s, t, u;             /* temporary variables */
+        float64_t sumR, t1a, t1b, r, s, t, u;       /* temporary variables */
 
-   k = (S->Sint).fftLen - 1;
+   k = (S->Sint).fftLen - 1U;
 
    xAR = pA[0];
    xAI = pA[1];
 
-   pCoeff += 2 ;
+   pOutLo[0] = 0.5 * (xAR + xAI);
+   pOutLo[1] = 0.5 * (xAR - xAI);
 
-   *pOut++ = 0.5 * ( xAR + xAI );
-   *pOut++ = 0.5 * ( xAR - xAI );
+   pCoeff += 2U;
+   pA += 2U;
+   pB = p + 2U * k;
+   pOutLo += 2U;
+   pOutHi = pOut + 2U * k;
 
-   pB  =  p + 2*k ;
-   pA +=  2	   ;
-
-   while (k > 0U)
+   /* Fold symmetric bin pairs (m, M - m) using tw[M - m] = (twR, -twI) across twiddleCoefF64_rfft_* */
+   half = ((S->Sint).fftLen >> 1U) - 1U;
+   while (half > 0U)
    {
-      /* G is half of the frequency complex spectrum */
-      //for k = 2:N
-      //    Xk(k) = 1/2 * (G(k) + conj(G(N-k+2)) + Tw(k)*( G(k) - conj(G(N-k+2))));
-      xBI =   pB[1]    ;
-      xBR =   pB[0]    ;
-      xAR =  pA[0];
-      xAI =  pA[1];
+      xAR = pA[0];
+      xAI = pA[1];
+      xBR = pB[0];
+      xBI = pB[1];
 
-      twR = *pCoeff++;
-      twI = *pCoeff++;
+      twR = pCoeff[0];
+      twI = pCoeff[1];
 
-      t1a = xAR - xBR ;
-      t1b = xAI + xBI ;
+      sumR = xAR + xBR;
+      t1a = xAR - xBR;
+      t1b = xAI + xBI;
 
       r = twR * t1a;
       s = twI * t1b;
@@ -167,14 +165,23 @@ static void merge_rfft_f64(
 
       // real(tw * (xA - xB)) = twR * (xAR - xBR) - twI * (xAI - xBI);
       // imag(tw * (xA - xB)) = twI * (xAR - xBR) + twR * (xAI - xBI);
-      *pOut++ = 0.5 * (xAR + xBR - r - s ); //xAR
-      *pOut++ = 0.5 * (xAI - xBI + t - u ); //xAI
+      pOutLo[0] = 0.5 * ((sumR - r) - s);
+      pOutLo[1] = 0.5 * (((xAI - xBI) + t) - u);
 
-      pA += 2;
-      pB -= 2;
-      k--;
+      pOutHi[0] = 0.5 * ((sumR + r) + s);
+      pOutHi[1] = 0.5 * (((xBI - xAI) + t) - u);
+
+      pA += 2U;
+      pB -= 2U;
+      pCoeff += 2U;
+      pOutLo += 2U;
+      pOutHi -= 2U;
+      half--;
    }
 
+   /* Midpoint bin m = M / 2 where pA == pB and tw = (1.0, 0.0) */
+   pOutLo[0] = pA[0];
+   pOutLo[1] = 0.0 - pA[1];
 }
 
 /**
